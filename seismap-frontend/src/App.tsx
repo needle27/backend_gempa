@@ -23,6 +23,7 @@ const FinalDbscanPage = lazy(() => import('./pages/admin/FinalDbscanPage').then(
 const RunHistoryPage = lazy(() => import('./pages/admin/RunHistoryPage').then((module) => ({ default: module.RunHistoryPage })));
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((module) => ({ default: module.AuditLogPage })));
 const JobManagementPage = lazy(() => import('./pages/admin/JobManagementPage').then((module) => ({ default: module.JobManagementPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
 
 function AdminGate() {
   const { authenticated, loading } = useAuth();
@@ -66,7 +67,7 @@ function RouteTree() {
       <Route path="riwayat-run" element={<RunHistoryPage />} />
       <Route path="audit-log" element={<AuditLogPage />} />
     </Route>
-    <Route path="*" element={<Navigate to="/" replace />} />
+    <Route path="*" element={<NotFoundPage />} />
   </Routes>;
 }
 
