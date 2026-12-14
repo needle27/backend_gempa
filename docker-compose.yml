@@ -1,5 +1,62 @@
 services:
+  api:
+    build: .
+    container_name: gempa-dbscan-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Default: existing Postgres on the host (Postgres.app / Supabase / etc.).
+      # Override COMPOSE_DATABASE_URL to use a different database.
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@host.docker.internal:5432/${POSTGRES_DB}}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5000:5000"
+    volumes:
+      - gempa_app_var:/app/var
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: ["sh", "-c", "flask --app 'app:create_app' db upgrade && exec gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 120 wsgi:app"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/api/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    build: .
+    container_name: gempa-dbscan-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@host.docker.internal:5432/${POSTGRES_DB}}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - gempa_app_var:/app/var
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    command: ["celery", "-A", "celery_worker.celery", "worker", "--loglevel=info", "--pool=solo"]
+
+  # Optional fallback database, only started with:
+  #   docker compose --profile localdb up -d
   postgres:
+    profiles: ["localdb"]
     image: postgres:15-alpine
     container_name: gempa-dbscan-postgres
     restart: unless-stopped
@@ -8,7 +65,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - gempa_dbscan_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +79,7 @@ services:
     container_name: gempa-dbscan-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6380}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -31,3 +88,4 @@ services:
 
 volumes:
   gempa_dbscan_postgres_data:
+  gempa_app_var:

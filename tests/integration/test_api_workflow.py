@@ -29,10 +29,19 @@ def api_context(tmp_path):
             "ARTIFACT_DIR": str(tmp_path / "artifacts"),
             "CELERY_TASK_ALWAYS_EAGER": True,
             "CELERY_TASK_EAGER_PROPAGATES": True,
+            "CELERY_BROKER_URL": "memory://",
+            "CELERY_RESULT_BACKEND": "cache+memory://",
         }
     )
     celery = app.extensions["celery"]
-    celery.conf.update(task_always_eager=True, task_eager_propagates=True)
+    # Set all transport values explicitly: the Celery factory otherwise uses
+    # the environment-backed result URL, which can point at a remote Redis.
+    celery.conf.update(
+        broker_url="memory://",
+        result_backend="cache+memory://",
+        task_always_eager=True,
+        task_eager_propagates=True,
+    )
 
     with app.app_context():
         db.create_all()
