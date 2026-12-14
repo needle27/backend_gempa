@@ -267,6 +267,25 @@ export interface ClusterProfile {
   max_radius_km: number | null;
 }
 
+export interface ClusterRegionCount {
+  name: string;
+  code: string | null;
+  count: number;
+  percentage: number;
+}
+
+export interface ClusterRegionSummary {
+  run_id: number;
+  cluster_id: number;
+  total_points: number;
+  mapped_points: number;
+  unmapped_points: number;
+  provinces: ClusterRegionCount[];
+  regencies: ClusterRegionCount[];
+  top_province: ClusterRegionCount | null;
+  top_regency: ClusterRegionCount | null;
+}
+
 export interface ResearchEarthquake {
   id: number;
   event_id: string;

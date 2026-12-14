@@ -18,7 +18,7 @@ import {
   resolveCachedResource,
 } from '../utils/resourceCache';
 import type {
-  AdminDetailRecord, AuditLogRecord, AuditLogResult, ClusterProfile, DatasetItem, JobListResult,
+  AdminDetailRecord, AuditLogRecord, AuditLogResult, ClusterProfile, ClusterRegionSummary, DatasetItem, JobListResult,
   DatasetValidationResult, DBSCANRun, ParameterExperiment, ProcessingJob,
   PublicMetadata, PublicSummary, RealtimeEarthquake, RealtimeFeed,
   ResearchEarthquake, UploadResult,
@@ -41,6 +41,7 @@ function handlePublicMetadataSync(metadata: PublicMetadata): void {
   if (lastPublicRunSignature !== null && lastPublicRunSignature !== nextSignature) {
     invalidateCacheKey('public', 'summary');
     invalidateCacheKey('public', 'profiles');
+    invalidateCacheKey('public', 'cluster-regions');
     clearMapDataIndexedDb();
   }
   lastPublicRunSignature = nextSignature;
@@ -101,6 +102,23 @@ export async function getClusterProfiles(options?: CacheRequestOptions): Promise
     },
     async () => {
       try { return await apiRequest<ClusterProfile[]>('/api/profil'); }
+      catch (error) { if (error instanceof ApiError && error.code === 'NO_ACTIVE_RUN') return []; throw error; }
+    },
+  );
+}
+
+export async function getClusterRegions(options?: CacheRequestOptions): Promise<ClusterRegionSummary[]> {
+  if (IS_PREVIEW_MODE) return (await import('../mocks/public')).previewClusterRegions;
+  return resolveCachedResource(
+    {
+      namespace: 'public',
+      key: 'cluster-regions',
+      staleTimeMs: PUBLIC_PROFILES_STALE_TIME_MS,
+      forceRefresh: options?.forceRefresh,
+      shouldCache: (rows) => rows.length > 0,
+    },
+    async () => {
+      try { return await apiRequest<ClusterRegionSummary[]>('/api/cluster-wilayah?top=5'); }
       catch (error) { if (error instanceof ApiError && error.code === 'NO_ACTIVE_RUN') return []; throw error; }
     },
   );

@@ -1,4 +1,4 @@
-import type { ClusterProfile, PublicMetadata, PublicSummary, ResearchEarthquake } from '../types/domain';
+import type { ClusterProfile, ClusterRegionSummary, PublicMetadata, PublicSummary, ResearchEarthquake } from '../types/domain';
 
 // Fixture ini hanya dimuat dalam VITE_UI_PREVIEW_MODE=true dan selalu diberi label Data Simulasi.
 export const previewMetadata: PublicMetadata = {
@@ -22,6 +22,29 @@ export const previewProfiles: ClusterProfile[] = Array.from({ length: 8 }, (_, i
   dominant_location: ['Jawa', 'Sumatra', 'Sulawesi', 'Maluku', 'Papua', 'Bali', 'Nusa Tenggara', 'Laut Banda'][i],
   radius_km: 110 + i * 8, max_radius_km: 260 + i * 12,
 }));
+
+export const previewClusterRegions: ClusterRegionSummary[] = previewProfiles.map((profile, i) => {
+  const provinces = [
+    ['Jawa Barat', '32'], ['Sumatera Utara', '12'], ['Sulawesi Tengah', '72'], ['Maluku', '81'],
+  ][i % 4];
+  const regencies = [
+    ['Kabupaten Garut', '32.05'], ['Kabupaten Pidie', '11.07'], ['Kabupaten Luwu Timur', '73.24'], ['Kabupaten Maluku Tengah', '81.01'],
+  ][i % 4];
+  const mapped = Math.round(profile.event_count * 0.7);
+  const provinceCount = { name: provinces[0], code: provinces[1], count: mapped, percentage: 70 };
+  const regencyCount = { name: regencies[0], code: regencies[1], count: Math.round(mapped * 0.4), percentage: 28 };
+  return {
+    run_id: 1,
+    cluster_id: profile.cluster_id,
+    total_points: profile.event_count,
+    mapped_points: mapped,
+    unmapped_points: profile.event_count - mapped,
+    provinces: [provinceCount],
+    regencies: [regencyCount],
+    top_province: provinceCount,
+    top_regency: regencyCount,
+  };
+});
 
 const samplePoints: Array<[number, number, number]> = [
   [-6.8, 107.6, 1], [-7.2, 110.4, 1], [-8.1, 112.2, 1], [-3.5, 102.1, 2], [-2.9, 100.2, 2],

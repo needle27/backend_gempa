@@ -5,6 +5,7 @@ from repositories.earthquake_repository import EarthquakeRepository
 from repositories.run_repository import RunRepository
 from repositories.cluster_profile_repository import ClusterProfileRepository
 from services.exceptions import NotFoundError, ValidationError
+from services.region_service import summarize_cluster_regions
 from utils.db_retry import run_read_with_retry
 
 
@@ -111,6 +112,17 @@ class WebGISService:
                 }
                 for item in profiles
             ]
+
+        return run_read_with_retry(_query)
+
+    def get_cluster_regions(self, *, top_n=5):
+        """Top provinces/regencies for each cluster of the active DBSCAN run."""
+
+        def _query():
+            run, _ = self._active_context()
+            rows = self.earthquakes.list_cluster_region_points(run.id)
+            summaries = summarize_cluster_regions(rows, top_n=top_n)
+            return [{"run_id": run.id, **item} for item in summaries]
 
         return run_read_with_retry(_query)
 

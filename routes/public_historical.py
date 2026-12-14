@@ -45,6 +45,21 @@ def get_profiles():
         return service_error_response(exc)
 
 
+@public_historical_bp.get("/api/cluster-wilayah")
+def get_cluster_regions():
+    try:
+        top_n = int(request.args.get("top", 5))
+        if top_n < 1 or top_n > 20:
+            raise ValidationError("top harus antara 1 sampai 20.")
+
+        data = WebGISService().get_cluster_regions(top_n=top_n)
+        return list_success(data, count=len(data), limit=len(data), offset=0)
+    except (ValueError, ValidationError) as exc:
+        return error(message=str(exc), code="VALIDATION_ERROR", status_code=422)
+    except NotFoundError as exc:
+        return service_error_response(exc)
+
+
 @public_historical_bp.get("/api/gempa")
 def get_earthquakes():
     try:

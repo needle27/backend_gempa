@@ -129,3 +129,27 @@ class EarthquakeRepository(BaseRepository):
             cluster_id=cluster_id,
         )
         return list(self.session.execute(statement))
+
+    def list_cluster_region_points(self, run_id):
+        """Cluster id and coordinates for every non-noise point of one run."""
+        statement = (
+            select(
+                DBSCANMembership.cluster_id,
+                Earthquake.latitude,
+                Earthquake.longitude,
+            )
+            .join(
+                DBSCANMembership,
+                (DBSCANMembership.gempa_id == Earthquake.id)
+                & (DBSCANMembership.dataset_id == Earthquake.dataset_id),
+            )
+            .where(
+                DBSCANMembership.dbscan_run_id == run_id,
+                DBSCANMembership.cluster_id >= 0,
+            )
+            .order_by(
+                DBSCANMembership.cluster_id.asc(),
+                DBSCANMembership.gempa_id.asc(),
+            )
+        )
+        return list(self.session.execute(statement))

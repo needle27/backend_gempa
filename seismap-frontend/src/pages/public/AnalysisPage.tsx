@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, BookOpen, CalendarRange, Compass, Layers3, Waves } from 'lucide-react';
-import { getClusterProfiles, getPublicMetadata, getPublicSummary } from '../../api/services';
+import { Activity, BookOpen, CalendarRange, Compass, Layers3, MapPin, Waves } from 'lucide-react';
+import { getClusterProfiles, getClusterRegions, getPublicMetadata, getPublicSummary } from '../../api/services';
 import {
   ClusterDistributionChart,
   ClusterScopeControl,
@@ -21,12 +21,16 @@ export function AnalysisPage() {
   const summary = useResource(getPublicSummary, []);
   const profiles = useResource(getClusterProfiles, []);
   const metadata = useResource(getPublicMetadata, []);
+  const regions = useResource(getClusterRegions, []);
   const rows = profiles.data || [];
+  const regionRows = regions.data || [];
   const [profilePage, setProfilePage] = useState(1);
   const [profilePageSize, setProfilePageSize] = useState(10);
   const [distScope, setDistScope] = useState<ClusterChartScope>('top10');
   const [depthScope, setDepthScope] = useState<ClusterChartScope>('top10');
   const [avgScope, setAvgScope] = useState<ClusterChartScope>('top10');
+  const [selectedRegionCluster, setSelectedRegionCluster] = useState<number | null>(null);
+  const activeRegion = regionRows.find((item) => item.cluster_id === selectedRegionCluster) || regionRows[0] || null;
   const totalProfilePages = Math.max(1, Math.ceil(rows.length / profilePageSize));
   const safeProfilePage = Math.min(profilePage, totalProfilePages);
   const pageStartIndex = rows.length === 0 ? 0 : (safeProfilePage - 1) * profilePageSize;
@@ -125,6 +129,37 @@ export function AnalysisPage() {
             </div>
           </GlassCard>
         </div>
+        <GlassCard title={tx('Wilayah administratif per klaster', 'Administrative regions per cluster')} subtitle={tx('Provinsi dan kabupaten/kota dihitung dari koordinat anggota klaster bukan noise. Batas wilayah hanya dipakai untuk anotasi, bukan untuk membentuk klaster.', 'Provinces and regencies/cities are derived from non-noise member coordinates. Boundaries only annotate clusters and never determine membership.')}>
+          {regions.loading ? <StatePanel type="loading" title={tx('Memuat wilayah klaster', 'Loading cluster regions')} message={tx('Mencocokkan koordinat anggota dengan batas administrasi.', 'Matching member coordinates with administrative boundaries.')} />
+            : regions.error ? <StatePanel type="error" title={tx('Wilayah klaster belum tersedia', 'Cluster regions unavailable')} message={regions.error || tx('Data wilayah tidak dapat dimuat.', 'Region data could not be loaded.')} />
+              : !activeRegion ? <StatePanel type="empty" title={tx('Belum ada anotasi wilayah', 'No region annotation yet')} message={tx('Anotasi akan tersedia setelah hasil DBSCAN aktif memiliki anggota klaster.', 'Annotations appear once the active DBSCAN run has cluster members.')} />
+                : <>
+                  <div className="region-cluster-toolbar">
+                    <label htmlFor="region-cluster-select">{tx('Pilih klaster', 'Select cluster')}</label>
+                    <select id="region-cluster-select" value={activeRegion.cluster_id} onChange={(event) => setSelectedRegionCluster(Number(event.target.value))}>
+                      {regionRows.map((item) => <option key={item.cluster_id} value={item.cluster_id}>C{item.cluster_id} · {item.top_regency?.name || tx('Tanpa daratan', 'No land area')}</option>)}
+                    </select>
+                    <span className="region-map-note"><MapPin size={14} />{tx('Batas: Kepmendagri 300.2.2-2138/2025', 'Boundaries: Kepmendagri 300.2.2-2138/2025')}</span>
+                  </div>
+                  <div className="region-cluster-headline">
+                    <span className="cluster-pill">C{activeRegion.cluster_id}</span>
+                    <strong className="tabular-nums">{formatNumber(activeRegion.mapped_points)} / {formatNumber(activeRegion.total_points)}</strong>
+                    <span>{tx('titik berada di dalam kabupaten/kota', 'points fall inside a regency/city')}</span>
+                    <span className="region-unmapped">{formatNumber(activeRegion.unmapped_points)} {tx('titik di luar daratan administratif', 'points outside administrative land')}</span>
+                  </div>
+                  <div className="region-rank-grid">
+                    <section className="region-rank-panel">
+                      <h4>{tx('Provinsi dominan', 'Dominant provinces')}</h4>
+                      <ol>{activeRegion.provinces.length > 0 ? activeRegion.provinces.map((item) => <li key={item.code || item.name}><span><strong>{item.name}</strong>{item.code && <small>{item.code}</small>}</span><span className="tabular-nums">{formatNumber(item.count)} · {formatNumber(item.percentage, 2)}%</span></li>) : <li className="region-rank-empty">—</li>}</ol>
+                    </section>
+                    <section className="region-rank-panel">
+                      <h4>{tx('Kabupaten/Kota dominan', 'Dominant regencies/cities')}</h4>
+                      <ol>{activeRegion.regencies.length > 0 ? activeRegion.regencies.map((item) => <li key={item.code || item.name}><span><strong>{item.name}</strong>{item.code && <small>{item.code}</small>}</span><span className="tabular-nums">{formatNumber(item.count)} · {formatNumber(item.percentage, 2)}%</span></li>) : <li className="region-rank-empty">—</li>}</ol>
+                    </section>
+                  </div>
+                  <p className="muted-text" style={{ marginTop: 12 }}>{tx('Persentase dihitung terhadap seluruh anggota klaster, termasuk titik di laut atau di luar batas administrasi. Satu kejadian hanya dihitung pada satu kabupaten/kota.', 'Percentages use all cluster members, including offshore or otherwise unmapped points. Each event is counted in only one regency/city.')}</p>
+                </>}
+        </GlassCard>
         <GlassCard title={tx('Ringkasan profil klaster', 'Cluster profile summary')} subtitle={tx('Statistik magnitudo, kedalaman, dan radius merupakan profil setelah klasterisasi. Tanda — berarti nilai tidak tersedia.', 'Magnitude, depth, and radius statistics summarize post-clustering profiles. A dash (—) indicates unavailable data.')}>
           <div className="profile-table-toolbar">
             <p className="profile-table-count" aria-live="polite">
