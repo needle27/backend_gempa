@@ -27,6 +27,7 @@ import {
   StatePanel,
   StatusBadge,
   formatNumber,
+  TermHint,
 } from '../../components/ui';
 import type { ParameterExperiment } from '../../types/domain';
 import { resolveExperimentProvenance } from '../../utils/parameterSearchMetadata';
@@ -239,7 +240,7 @@ export function ParameterSearchPage() {
       <div className="parameter-layout parameter-search-layout">
         <GlassCard
           title={tx('Konfigurasi Pencarian', 'Search Configuration')}
-          subtitle={tx('MinPts wajib diisi. Epsilon dievaluasi melalui deteksi knee, kandidat eksplisit, dan grid epsilon standar.', 'MinPts is required. Epsilon candidates combine knee detection, explicit inputs, and the standard epsilon grid.')}
+          subtitle={tx('Isi parameter seperlunya, lalu jalankan. Opsi lanjutan bisa disesuaikan bila perlu.', 'Fill the essentials, then run. Advanced options can be adjusted when needed.')}
         >
           <form className="stack-form" onSubmit={submit}>
             <label>
@@ -258,37 +259,45 @@ export function ParameterSearchPage() {
               </select>
             </label>
             <label>
-              {tx('Kandidat MinPts', 'MinPts Candidates')}
+              <span>{tx('Kandidat MinPts', 'MinPts Candidates')} <TermHint term="minpts" /></span>
               <input
                 value={minSamplesText}
                 onChange={(event) => setMinSamplesText(event.target.value)}
                 placeholder={tx('Contoh format: 100, 150, 195, 200', 'Example: 100, 150, 195, 200')}
               />
+              <small className="muted-text">{tx('Pisahkan dengan koma/spasi. Minimal 2, bilangan bulat.', 'Separate with commas/spaces. Min 2, integers.')}</small>
             </label>
-            <label>
-              {tx('Persentase sensitivitas', 'Sensitivity Percentages')}
-              <input
-                value={sensitivityText}
-                onChange={(event) => setSensitivityText(event.target.value)}
-                placeholder={tx('Contoh: -20, -10, 0, 10, 20', 'Example: -20, -10, 0, 10, 20')}
-              />
-            </label>
-            <label>
-              {tx('Kandidat Epsilon eksplisit (km)', 'Explicit Epsilon Candidates (km)')}
-              <input
-                value={epsCandidatesText}
-                onChange={(event) => setEpsCandidatesText(event.target.value)}
-                placeholder={tx('Opsional, misalnya: 17.5, 22.5, 27.5, 32.5, 35.0, 37.5', 'Optional, e.g. 17.5, 22.5, 27.5, 32.5, 35.0, 37.5')}
-              />
-            </label>
-            <label className="parameter-grid-toggle">
-              <input
-                type="checkbox"
-                checked={useDefaultGrid}
-                onChange={(event) => setUseDefaultGrid(event.target.checked)}
-              />{' '}
-              {tx('Gunakan grid epsilon standar (10–100 km)', 'Use standard epsilon grid (10–100 km)')}
-            </label>
+            <details className="record-nested-details">
+              <summary>{tx('Opsi lanjutan (epsilon & sensitivitas)', 'Advanced options (epsilon & sensitivity)')}</summary>
+              <div className="stack-form" style={{ marginTop: 12 }}>
+                <label>
+                  {tx('Persentase sensitivitas', 'Sensitivity Percentages')}
+                  <input
+                    value={sensitivityText}
+                    onChange={(event) => setSensitivityText(event.target.value)}
+                    placeholder={tx('Contoh: -20, -10, 0, 10, 20', 'Example: -20, -10, 0, 10, 20')}
+                  />
+                  <small className="muted-text">{tx('Persen di sekitar epsilon knee (bisa negatif/positif).', 'Percent around knee epsilon (can be negative/positive).')}</small>
+                </label>
+                <label>
+                  <span>{tx('Kandidat Epsilon eksplisit (km)', 'Explicit Epsilon Candidates (km)')} <TermHint term="epsilon" /></span>
+                  <input
+                    value={epsCandidatesText}
+                    onChange={(event) => setEpsCandidatesText(event.target.value)}
+                    placeholder={tx('Opsional, misalnya: 17.5, 22.5, 27.5, 32.5, 35.0, 37.5', 'Optional, e.g. 17.5, 22.5, 27.5, 32.5, 35.0, 37.5')}
+                  />
+                  <small className="muted-text">{tx('Opsional. Angka km > 0, pisahkan koma/spasi.', 'Optional. Km values > 0, comma/space separated.')}</small>
+                </label>
+                <label className="parameter-grid-toggle">
+                  <input
+                    type="checkbox"
+                    checked={useDefaultGrid}
+                    onChange={(event) => setUseDefaultGrid(event.target.checked)}
+                  />{' '}
+                  {tx('Gunakan grid epsilon standar (10–100 km)', 'Use standard epsilon grid (10–100 km)')}
+                </label>
+              </div>
+            </details>
             <div className="combination-estimate-badge">
               <Sparkles size={14} />
               <span>
@@ -323,7 +332,7 @@ export function ParameterSearchPage() {
 
         <GlassCard
           title={tx('Status Pencarian', 'Search Status')}
-          subtitle={tx('Proses berjalan di latar belakang secara bertahap.', 'Execution runs asynchronously in stages.')}
+          subtitle={tx('Proses berjalan di latar belakang. Anda bisa tetap di halaman ini untuk melihat progres.', 'Execution runs in the background. You can stay on this page to watch progress.')}
         >
           {parameterJobId ? (
             jobState.error ? (

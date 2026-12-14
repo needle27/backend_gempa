@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, ArrowRight, CheckCircle2, Clock3, Database, ExternalLink,
-  ListTodo, MapPinned, Play, RefreshCw, Workflow,
+  ListTodo, MapPinned, Play, RefreshCw,
 } from 'lucide-react';
 import { getDatasets, getExperiments, getJob, getJobs, startFinalDbscan } from '../../api/services';
 import { JobLifecycleControls } from '../../components/JobLifecycleControls';
@@ -13,7 +13,7 @@ import { useJobPolling } from '../../hooks/useJobPolling';
 import { useResource } from '../../hooks/useResource';
 import { useI18n } from '../../i18n/LanguageContext';
 import {
-  GlassCard, PageHeader, PrimaryButton, SimulationTag, StatePanel, StatusBadge, formatDate, formatNumber,
+  GlassCard, PageHeader, PrimaryButton, SimulationTag, StatePanel, StatusBadge, TermHint, formatDate, formatNumber,
 } from '../../components/ui';
 import { ApiError } from '../../types/api';
 import type { ParameterExperiment, ProcessingJob } from '../../types/domain';
@@ -421,22 +421,13 @@ export function FinalDbscanPage() {
     }
   };
 
-  return <div className="page-stack">
+  return <div className="page-stack final-dbscan-page">
     <PageHeader
       eyebrow={tx('ADMIN / KLASTERISASI FINAL', 'ADMIN / FINAL CLUSTERING')}
       title="DBSCAN Final"
       description={tx('Jalankan klasterisasi final dari eksperimen Pencarian Parameter yang valid.', 'Run final clustering from a valid Parameter Search experiment.')}
       action={<SimulationTag />}
     />
-
-    <div className="final-workflow-banner">
-      <div className="final-workflow-icon"><Workflow size={19} /></div>
-      <div>
-        <strong>{tx('Alur DBSCAN Final', 'Final DBSCAN Workflow')}</strong>
-        <p>{tx('Pilih dataset → pilih proses yang berhasil → pilih eksperimen valid → jalankan DBSCAN Final.', 'Select dataset → choose successful job → pick valid experiment → run Final DBSCAN.')}</p>
-      </div>
-      <Link className="button button-secondary final-workflow-link" to="/admin/jobs"><ListTodo size={14} /> {tx('Lihat Semua Proses', 'View All Jobs')} <ArrowRight size={13} /></Link>
-    </div>
 
     <div className="final-layout">
       <GlassCard title={tx('Konfigurasi DBSCAN Final', 'Final DBSCAN Configuration')} subtitle={tx('Parameter Epsilon dan MinPts diambil otomatis dari eksperimen terpilih.', 'Epsilon and MinPts parameters are loaded automatically from the selected experiment.')}>
@@ -577,11 +568,11 @@ export function FinalDbscanPage() {
           </div>
           <div className="final-parameter-grid">
             <div title={tx('Jarak jangkauan ketetanggaan maksimum pada permukaan bumi (metrik Haversine).', 'Maximum neighborhood radius on Earth surface (Haversine metric).')}>
-              <span>Epsilon</span>
+              <span>Epsilon <TermHint term="epsilon" /></span>
               <strong className="tabular-nums">{formatNumber(selectedExperiment.eps_km, 2)} <small>km</small></strong>
             </div>
             <div title={tx('Jumlah minimum titik tetangga agar sebuah titik diakui sebagai core point klaster.', 'Minimum neighbor points required to qualify as a core point.')}>
-              <span>MinPts</span>
+              <span>MinPts <TermHint term="minpts" /></span>
               <strong className="tabular-nums">{formatNumber(selectedExperiment.min_samples)}</strong>
             </div>
             <div title={tx('Total klaster spasial gempa bumi yang berhasil dibentuk oleh DBSCAN.', 'Total spatial clusters formed by DBSCAN.')}>
@@ -589,7 +580,7 @@ export function FinalDbscanPage() {
               <strong className="tabular-nums">{formatNumber(selectedExperiment.cluster_count)}</strong>
             </div>
             <div title={tx('Persentase gempa yang diklasifikasikan sebagai noise (tidak tergabung ke dalam klaster manapun).', 'Percentage of earthquakes classified as noise.')}>
-              <span>{tx('Persentase Noise', 'Noise Percentage')}</span>
+              <span>{tx('Persentase Noise', 'Noise Percentage')} <TermHint term="noise" /></span>
               <strong className="tabular-nums">{formatPercent(selectedExperiment.noise_percentage)}</strong>
             </div>
             <div title={tx('Proporsi titik pada klaster terbesar dibanding seluruh titik terklaster (mendeteksi efek chaining).', 'Ratio of largest cluster points to all clustered points.')}>
@@ -602,7 +593,7 @@ export function FinalDbscanPage() {
               )}
             </div>
             <div title={tx('Ukuran kepadatan dan pemisahan klaster pada titik terklaster (−1 hingga 1).', 'Cluster cohesion and separation measure (−1 to 1).')}>
-              <span>{tx('Skor Silhouette', 'Silhouette Score')}</span>
+              <span>{tx('Skor Silhouette', 'Silhouette Score')} <TermHint term="silhouette" /></span>
               <strong className="tabular-nums">{selectedExperiment.silhouette_score != null && Number.isFinite(selectedExperiment.silhouette_score) ? formatNumber(selectedExperiment.silhouette_score, 4) : '—'}</strong>
             </div>
             <div title={tx('Konsistensi jumlah klaster terhadap kombinasi parameter tetangga pada grid (0 hingga 1).', 'Cluster count stability across neighboring grid candidates (0 to 1).')}>

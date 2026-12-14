@@ -3794,6 +3794,36 @@ body { overflow-x: clip; color: var(--text); font-size: 14px; line-height: 1.55;
   gap: 10px;
 }
 
+/* DetailModal: read-only details shown as a dialog instead of at page bottom */
+.detail-modal-dialog {
+  width: min(calc(100% - 32px), 760px);
+  max-width: 760px;
+}
+
+.detail-modal-dialog.detail-modal-wide {
+  width: min(calc(100% - 32px), 1120px);
+  max-width: 1120px;
+}
+
+.detail-modal-subtitle {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted, #9aadc1);
+}
+
+.detail-modal-body {
+  margin-top: 16px;
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.detail-modal-body .record-detail-grid {
+  margin-top: 0;
+}
+
 @keyframes modalFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -4377,3 +4407,571 @@ body { overflow-x: clip; color: var(--text); font-size: 14px; line-height: 1.55;
 }
 
 
+
+/* -------------------------------------------------------------------------
+   Uniform dropdown/select styling (fix: inconsistent boxes + arrow too close)
+   ------------------------------------------------------------------------- */
+select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  min-height: 40px;
+  padding: 8px 40px 8px 12px !important;
+  border-radius: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239bb3c8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 14px 14px !important;
+  background-color: rgba(10, 27, 44, 0.88);
+  line-height: 1.25;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+select:hover:not(:disabled):not(:focus) {
+  border-color: rgba(132, 211, 232, 0.45);
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Keep small inline selectors aligned with the same arrow/text spacing */
+.map-filters select,
+.run-filter select,
+.sort-selector select,
+.profile-table-size select,
+.elbow-minpts-picker select {
+  padding-right: 40px !important;
+  background-position: right 12px center !important;
+}
+
+/* -------------------------------------------------------------------------
+   Audit log page improvements
+   ------------------------------------------------------------------------- */
+.audit-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.audit-overview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(10, 27, 44, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.audit-overview-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--cyan);
+  background: rgba(72, 215, 237, 0.1);
+  flex: 0 0 auto;
+}
+
+.audit-overview-card strong {
+  display: block;
+  color: var(--text-primary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.audit-overview-card strong.audit-overview-time {
+  font-size: 12px;
+  line-height: 1.35;
+  font-family: 'Inter', sans-serif;
+}
+
+.audit-overview-card span:last-child {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.audit-action {
+  white-space: nowrap;
+}
+.audit-action-success {
+  color: #86dfbd;
+  border-color: rgba(72, 201, 167, 0.28);
+  background: rgba(72, 201, 167, 0.1);
+}
+.audit-action-warning {
+  color: #f0c47d;
+  border-color: rgba(243, 184, 95, 0.28);
+  background: rgba(243, 184, 95, 0.1);
+}
+.audit-action-danger {
+  color: #f69baa;
+  border-color: rgba(251, 113, 133, 0.28);
+  background: rgba(251, 113, 133, 0.1);
+}
+.audit-action-info {
+  color: #8ee7ef;
+  border-color: rgba(72, 215, 237, 0.28);
+  background: rgba(72, 215, 237, 0.1);
+}
+.audit-action-neutral {
+  color: #c7d6e4;
+  border-color: rgba(185, 218, 245, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.audit-actor strong {
+  display: block;
+  color: #e3eff9;
+  font-size: 11px;
+}
+
+.audit-ip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: #b7cada;
+}
+
+.audit-detail-layout {
+  display: grid;
+  gap: 16px;
+}
+
+.audit-detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.audit-detail-span {
+  grid-column: 1 / -1;
+}
+
+.audit-ua {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.audit-detail-payload {
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(5, 16, 29, 0.28);
+}
+
+.audit-detail-payload-head {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.audit-detail-payload-head strong {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .audit-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .audit-overview-grid,
+  .audit-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .audit-detail-span {
+    grid-column: auto;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   P1 UX fix: immutable dataset notice
+   ------------------------------------------------------------------------- */
+.dataset-immutable-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9bb3c8;
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 4px 0;
+}
+
+.dataset-immutable-note svg {
+  color: #8ee7ef;
+  flex: 0 0 auto;
+}
+
+/* Small glossary hint */
+.term-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(72, 215, 237, 0.35);
+  background: rgba(72, 215, 237, 0.08);
+  color: #8ee7ef;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: middle;
+  flex: 0 0 auto;
+}
+.term-hint:hover,
+.term-hint:focus-visible {
+  background: rgba(72, 215, 237, 0.16);
+  border-color: rgba(72, 215, 237, 0.6);
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------
+   Audit log page improvements
+   ------------------------------------------------------------------------- */
+.audit-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.audit-overview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(10, 27, 44, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.audit-overview-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--cyan);
+  background: rgba(72, 215, 237, 0.1);
+  flex: 0 0 auto;
+}
+
+.audit-overview-card strong {
+  display: block;
+  color: var(--text-primary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.audit-overview-card strong.audit-overview-time {
+  font-size: 12px;
+  line-height: 1.35;
+  font-family: 'Inter', sans-serif;
+}
+
+.audit-overview-card span:last-child {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.audit-action {
+  white-space: nowrap;
+}
+.audit-action-success {
+  color: #86dfbd;
+  border-color: rgba(72, 201, 167, 0.28);
+  background: rgba(72, 201, 167, 0.1);
+}
+.audit-action-warning {
+  color: #f0c47d;
+  border-color: rgba(243, 184, 95, 0.28);
+  background: rgba(243, 184, 95, 0.1);
+}
+.audit-action-danger {
+  color: #f69baa;
+  border-color: rgba(251, 113, 133, 0.28);
+  background: rgba(251, 113, 133, 0.1);
+}
+.audit-action-info {
+  color: #8ee7ef;
+  border-color: rgba(72, 215, 237, 0.28);
+  background: rgba(72, 215, 237, 0.1);
+}
+.audit-action-neutral {
+  color: #c7d6e4;
+  border-color: rgba(185, 218, 245, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.audit-actor strong {
+  display: block;
+  color: #e3eff9;
+  font-size: 11px;
+}
+
+.audit-ip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: #b7cada;
+}
+
+.audit-detail-layout {
+  display: grid;
+  gap: 16px;
+}
+
+.audit-detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.audit-detail-span {
+  grid-column: 1 / -1;
+}
+
+.audit-ua {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.audit-detail-payload {
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(5, 16, 29, 0.28);
+}
+
+.audit-detail-payload-head {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.audit-detail-payload-head strong {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .audit-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .audit-overview-grid,
+  .audit-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .audit-detail-span {
+    grid-column: auto;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   P1 UX fixes: immutable dataset notice + workflow stepper
+   ------------------------------------------------------------------------- */
+.dataset-immutable-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9bb3c8;
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 4px 0;
+}
+
+.dataset-immutable-note svg {
+  color: #8ee7ef;
+  flex: 0 0 auto;
+}
+
+/* Small glossary hint */
+.term-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(72, 215, 237, 0.35);
+  background: rgba(72, 215, 237, 0.08);
+  color: #8ee7ef;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: middle;
+  flex: 0 0 auto;
+}
+.term-hint:hover,
+.term-hint:focus-visible {
+  background: rgba(72, 215, 237, 0.16);
+  border-color: rgba(72, 215, 237, 0.6);
+  outline: none;
+}
+
+.workflow-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid rgba(185, 218, 245, 0.12);
+  border-radius: 14px;
+  background: rgba(8, 22, 38, 0.62);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.workflow-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  min-width: 0;
+  background: transparent;
+}
+
+.workflow-step + .workflow-step {
+  border-left: 1px solid rgba(185, 218, 245, 0.1);
+}
+
+.workflow-step.is-active {
+  background: linear-gradient(180deg, rgba(72, 215, 237, 0.1), rgba(72, 215, 237, 0.02));
+  box-shadow: inset 0 -2px 0 rgba(72, 215, 237, 0.75);
+}
+
+.workflow-step.is-done {
+  background: rgba(72, 201, 167, 0.04);
+}
+
+.workflow-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: rgba(185, 218, 245, 0.07);
+  border: 1px solid rgba(185, 218, 245, 0.14);
+  color: #9bb1c5;
+  font-size: 11px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.workflow-step.is-active .workflow-step-index {
+  background: rgba(72, 215, 237, 0.16);
+  border-color: rgba(72, 215, 237, 0.35);
+  color: #8ee7ef;
+}
+
+.workflow-step.is-done .workflow-step-index {
+  background: rgba(72, 201, 167, 0.14);
+  border-color: rgba(72, 201, 167, 0.28);
+  color: #86dfbd;
+}
+
+.workflow-step-copy {
+  min-width: 0;
+}
+
+.workflow-step strong {
+  display: block;
+  color: #dceaf6;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.workflow-step.is-active strong {
+  color: #f0f8ff;
+}
+
+.workflow-step span {
+  display: block;
+  margin-top: 4px;
+  color: #87a0b6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.workflow-stepper-compact .workflow-step {
+  padding: 12px 14px;
+}
+
+@media (max-width: 980px) {
+  .workflow-stepper {
+    grid-template-columns: 1fr;
+  }
+  .workflow-step + .workflow-step {
+    border-left: 0;
+    border-top: 1px solid rgba(185, 218, 245, 0.1);
+  }
+  .workflow-step.is-active {
+    box-shadow: inset 3px 0 0 rgba(72, 215, 237, 0.75);
+  }
+}
+
+/* Run history filters */
+.run-filter {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.run-filter label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.run-filter-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.run-filter-search-wrap svg {
+  position: absolute;
+  left: 10px;
+  color: #7f96aa;
+  pointer-events: none;
+}
+.run-filter-search-wrap input {
+  min-width: 170px;
+  padding: 8px 10px 8px 30px !important;
+  min-height: 40px;
+  color: #dcebf8;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: #102338;
+  font-size: 10px;
+}
+.run-filter .button {
+  margin-left: auto;
+  align-self: flex-end;
+}
+@media (max-width: 980px) {
+  .run-filter .button { margin-left: 0; width: 100%; justify-content: center; }
+  .run-filter-search-wrap, .run-filter-search-wrap input { width: 100%; }
+}

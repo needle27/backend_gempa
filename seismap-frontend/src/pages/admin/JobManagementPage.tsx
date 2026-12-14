@@ -7,6 +7,7 @@ import {
 import { getDatasets, getExperiments, getJobs, type JobListFilters } from '../../api/services';
 import { usePipeline } from '../../context/PipelineContext';
 import { JobLifecycleControls } from '../../components/JobLifecycleControls';
+import { DetailModal } from '../../components/admin/DetailModal';
 import { useJobPolling } from '../../hooks/useJobPolling';
 import { useResource } from '../../hooks/useResource';
 import { useI18n } from '../../i18n/LanguageContext';
@@ -240,7 +241,7 @@ export function JobManagementPage() {
             </>}
     </GlassCard>
 
-    {selectedJobId !== null && <GlassCard title={tx(`Rincian Proses #${selectedJobId}`, `Job #${selectedJobId} Details`)} subtitle={tx('Informasi status proses yang dipilih.', 'Status summary for the selected job.')} action={<button className="button button-ghost" type="button" onClick={() => setSelectedJobId(null)}>{tx('Tutup', 'Close')}</button>}>
+    {selectedJobId !== null && <DetailModal isOpen title={tx(`Rincian Proses #${selectedJobId}`, `Job #${selectedJobId} Details`)} subtitle={tx('Informasi status proses yang dipilih.', 'Status summary for the selected job.')} icon={<ListTodo size={20} />} size="wide" onClose={() => setSelectedJobId(null)}>
       {selectedJobState.error ? <StatePanel type="error" title={tx('Rincian proses gagal dimuat', 'Failed to load job details')} message={selectedJobState.error} />
         : !selectedJob ? <StatePanel type="loading" title={tx('Memuat rincian proses', 'Loading job details')} message={tx('Mengambil status, kemajuan, dan informasi proses.', 'Fetching status, progress, and job metadata.')} />
           : <div className="job-detail-layout">
@@ -359,6 +360,6 @@ export function JobManagementPage() {
                       </>}
             </div>}
           </div>}
-    </GlassCard>}
+    </DetailModal>}
   </div>;
 }

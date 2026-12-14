@@ -66,6 +66,50 @@ export function StatePanel({
   );
 }
 
+const STATUS_HINTS_ID: Record<string, string> = {
+  SUCCESS: 'Proses selesai dengan sukses.',
+  READY: 'Data siap digunakan.',
+  PROCESSED: 'Data sudah diproses.',
+  ACTIVE: 'Sedang aktif/ditayangkan.',
+  VALID: 'Memenuhi kriteria validitas.',
+  RECOMMENDED: 'Direkomendasikan oleh sistem.',
+  FAILED: 'Proses gagal. Periksa pesan error.',
+  CANCELLED: 'Proses dibatalkan.',
+  STOPPED: 'Proses dihentikan.',
+  STOP_REQUESTED: 'Permintaan berhenti sudah dikirim.',
+  ERROR: 'Terjadi kesalahan.',
+  INVALID: 'Tidak memenuhi kriteria validitas.',
+  NO_VALID_EXPERIMENT: 'Tidak ada eksperimen valid.',
+  RUNNING: 'Proses sedang berjalan.',
+  CLUSTERING: 'Proses klasterisasi sedang berjalan.',
+  QUEUED: 'Menunggu antrean proses.',
+  PENDING: 'Menunggu diproses.',
+  PAUSE_REQUESTED: 'Permintaan jeda sudah dikirim.',
+  PAUSED: 'Proses dijeda sementara.',
+};
+
+const STATUS_HINTS_EN: Record<string, string> = {
+  SUCCESS: 'Completed successfully.',
+  READY: 'Ready to use.',
+  PROCESSED: 'Already processed.',
+  ACTIVE: 'Currently active/published.',
+  VALID: 'Meets validity criteria.',
+  RECOMMENDED: 'Recommended by the system.',
+  FAILED: 'Process failed. Check the error message.',
+  CANCELLED: 'Process was cancelled.',
+  STOPPED: 'Process was stopped.',
+  STOP_REQUESTED: 'Stop request has been sent.',
+  ERROR: 'An error occurred.',
+  INVALID: 'Does not meet validity criteria.',
+  NO_VALID_EXPERIMENT: 'No valid experiment found.',
+  RUNNING: 'Process is running.',
+  CLUSTERING: 'Clustering is in progress.',
+  QUEUED: 'Waiting in queue.',
+  PENDING: 'Waiting to be processed.',
+  PAUSE_REQUESTED: 'Pause request has been sent.',
+  PAUSED: 'Process is paused.',
+};
+
 export function StatusBadge({ status }: { status: string }) {
   const { lang } = useI18n();
   const normalized = status.toUpperCase();
@@ -78,7 +122,8 @@ export function StatusBadge({ status }: { status: string }) {
         : ['QUEUED', 'PENDING', 'PAUSE_REQUESTED', 'PAUSED'].includes(normalized)
           ? 'warning'
           : 'neutral';
-  return <span className={`status-badge status-${tone}`} data-status={normalized}><i />{statusLabel(status, lang)}</span>;
+  const hint = (lang === 'en' ? STATUS_HINTS_EN : STATUS_HINTS_ID)[normalized];
+  return <span className={`status-badge status-${tone}`} data-status={normalized} title={hint}><i />{statusLabel(status, lang)}</span>;
 }
 
 export function PreviewBanner() {
@@ -98,6 +143,37 @@ export function SourceNote({ children }: { children: ReactNode }) {
 
 export function PrimaryButton({ children, onClick, disabled, type = 'button', variant = 'primary' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: 'button' | 'submit'; variant?: 'primary' | 'secondary' | 'ghost' | 'danger' }) {
   return <button className={`button button-${variant}`} type={type} onClick={onClick} disabled={disabled}>{children}</button>;
+}
+
+const TERM_DEFS: Record<string, { id: string; en: string }> = {
+  epsilon: {
+    id: 'Epsilon (ε): radius jarak maksimum (km) untuk menganggap dua titik gempa bertetangga dalam DBSCAN (metrik Haversine).',
+    en: 'Epsilon (ε): maximum distance radius (km) for two earthquakes to be considered neighbors in DBSCAN (Haversine metric).',
+  },
+  minpts: {
+    id: 'MinPts: jumlah minimum titik tetangga (termasuk titik itu sendiri) agar suatu titik menjadi core point dan membentuk klaster.',
+    en: 'MinPts: minimum number of neighboring points (including itself) for a point to become a core point and form a cluster.',
+  },
+  silhouette: {
+    id: 'Silhouette score: ukuran kualitas pemisahan klaster (-1 s.d. 1). Lebih tinggi berarti klaster lebih rapat dan terpisah lebih jelas.',
+    en: 'Silhouette score: cluster separation quality measure (-1 to 1). Higher means denser, better-separated clusters.',
+  },
+  noise: {
+    id: 'Noise: titik gempa yang tidak masuk klaster mana pun karena tidak memenuhi kepadatan (epsilon/MinPts). Bukan error data.',
+    en: 'Noise: earthquake points not assigned to any cluster because density criteria (epsilon/MinPts) are not met. Not data errors.',
+  },
+  run_aktif: {
+    id: 'Run aktif: hasil DBSCAN Final yang dipilih untuk ditampilkan ke WebGIS publik.',
+    en: 'Active run: the Final DBSCAN result selected to be shown on the public WebGIS.',
+  },
+};
+
+export function TermHint({ term }: { term: keyof typeof TERM_DEFS }) {
+  const { lang } = useI18n();
+  const def = TERM_DEFS[term];
+  if (!def) return null;
+  const text = lang === 'en' ? def.en : def.id;
+  return <span className="term-hint" title={text} aria-label={text} tabIndex={0}>?</span>;
 }
 
 export function formatNumber(value: number | null | undefined, digits = 0) {

@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, CloudUpload, Database, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, CloudUpload, Database, Lock, RefreshCw, Upload } from 'lucide-react';
 import { getDatasetDetail, getDatasets, uploadDataset } from '../../api/services';
 import { usePipeline } from '../../context/PipelineContext';
 import { IS_PREVIEW_MODE } from '../../config/env';
 import { GlassCard, PageHeader, PrimaryButton, SimulationTag, StatePanel, StatusBadge, formatDate, formatNumber, RecordDetails } from '../../components/ui';
-import { ConfirmModal } from '../../components/admin/ConfirmModal';
+import { DetailModal } from '../../components/admin/DetailModal';
 import { useResource } from '../../hooks/useResource';
 import { useI18n } from '../../i18n/LanguageContext';
-import type { DatasetItem, UploadResult } from '../../types/domain';
+import type { UploadResult } from '../../types/domain';
 
 export function DatasetPage() {
   const { tx } = useI18n();
@@ -25,7 +25,6 @@ export function DatasetPage() {
   const [detailDatasetId, setDetailDatasetId] = useState<number | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [datasetToDelete, setDatasetToDelete] = useState<DatasetItem | null>(null);
 
   const showDetail = async (datasetId: number) => {
     setDetailDatasetId(datasetId); setDetail(null); setDetailError(null); setDetailLoading(true);
@@ -42,14 +41,10 @@ export function DatasetPage() {
     finally { setBusy(false); }
   };
 
-  const handleConfirmDelete = () => {
-    if (!datasetToDelete) return;
-    setError(tx(
-      `Dataset "${datasetToDelete.dataset_name}" (#${datasetToDelete.id}) berstatus permanen (immutable) dan dilindungi sistem untuk menjaga integritas riwayat penelitian & audit log.`,
-      `Dataset "${datasetToDelete.dataset_name}" (#${datasetToDelete.id}) is immutable and system-protected to preserve research reproducibility and audit logs.`,
-    ));
-    setDatasetToDelete(null);
-  };
+  const protectedNotice = tx(
+    'Dataset bersifat permanen (immutable) dan tidak dapat dihapus agar riwayat eksperimen, run, serta audit log tetap dapat ditelusuri.',
+    'Datasets are immutable and cannot be deleted to preserve experiment history, runs, and audit logs.',
+  );
 
   return <div className="page-stack">
     <PageHeader eyebrow={tx('ADMIN / PENGELOLAAN DATA', 'ADMIN / DATA MANAGEMENT')} title="Dataset" description={tx('Kelola dataset penelitian yang telah diproses dan siap digunakan.', 'Manage preprocessed research datasets ready for analysis.')} action={<SimulationTag />} />
@@ -74,34 +69,9 @@ export function DatasetPage() {
       <p className="subtle-copy">{tx('File ditolak jika ada baris tidak valid; sistem tidak mengubah data otomatis.', 'Files are rejected if any invalid rows exist; the system does not alter rows automatically.')}</p>
     </GlassCard></div>
     <GlassCard title={tx('Dataset Terdaftar', 'Registered Datasets')} action={<button className="icon-button" onClick={datasets.reload} aria-label={tx('Muat ulang', 'Reload')}><RefreshCw size={15} /></button>}>
-      {datasets.loading ? <StatePanel type="loading" title={tx('Memuat dataset', 'Loading datasets')} message={tx('Mengambil data dataset.', 'Fetching dataset records.')} /> : datasets.error ? <StatePanel type="error" title={tx('Data dataset belum tersedia', 'Datasets unavailable')} message={datasets.error} /> : !datasets.data?.length ? <StatePanel type="empty" title={tx('Belum ada dataset', 'No datasets yet')} message={tx('Dataset yang berhasil diunggah akan ditampilkan di sini.', 'Successfully uploaded datasets will appear here.')} /> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Dataset</th><th>{tx('Periode', 'Period')}</th><th>{tx('Baris awal', 'Raw rows')}</th><th>{tx('Baris bersih', 'Clean rows')}</th><th>{tx('Ditolak', 'Rejected')}</th><th>Status</th><th>{tx('Tanggal dibuat', 'Created at')}</th><th /></tr></thead><tbody>{datasets.data.map((item) => <tr key={item.id}><td><strong>{item.dataset_name}</strong><small className="table-sub">{item.source_name} · #{item.id}</small></td><td>{item.start_date} — {item.end_date}</td><td>{formatNumber(item.raw_row_count)}</td><td>{formatNumber(item.cleaned_row_count)}</td><td>{formatNumber(item.rejected_row_count)}</td><td><StatusBadge status={item.status} /></td><td>{formatDate(item.created_at)}</td><td><div className="table-actions"><button className="text-button" onClick={() => setSelectedDatasetId(item.id)}><Database size={13} /> {tx('Pilih', 'Select')}</button><button className="text-button" onClick={() => void showDetail(item.id)}>{tx('Rincian', 'Details')}</button><button className="text-button" style={{ color: 'var(--danger, #fb7185)' }} onClick={() => setDatasetToDelete(item)}><Trash2 size={13} /> {tx('Hapus', 'Delete')}</button></div></td></tr>)}</tbody></table></div>}
+      <div className="inline-notice" style={{ marginBottom: 14 }}><Lock size={14} /><span>{protectedNotice}</span></div>
+      {datasets.loading ? <StatePanel type="loading" title={tx('Memuat dataset', 'Loading datasets')} message={tx('Mengambil data dataset.', 'Fetching dataset records.')} /> : datasets.error ? <StatePanel type="error" title={tx('Data dataset belum tersedia', 'Datasets unavailable')} message={datasets.error} /> : !datasets.data?.length ? <StatePanel type="empty" title={tx('Belum ada dataset', 'No datasets yet')} message={tx('Dataset yang berhasil diunggah akan ditampilkan di sini.', 'Successfully uploaded datasets will appear here.')} /> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Dataset</th><th>{tx('Periode', 'Period')}</th><th>{tx('Baris awal', 'Raw rows')}</th><th>{tx('Baris bersih', 'Clean rows')}</th><th>{tx('Ditolak', 'Rejected')}</th><th>Status</th><th>{tx('Tanggal dibuat', 'Created at')}</th><th /></tr></thead><tbody>{datasets.data.map((item) => <tr key={item.id}><td><strong>{item.dataset_name}</strong><small className="table-sub">{item.source_name} · #{item.id}</small></td><td>{item.start_date} — {item.end_date}</td><td>{formatNumber(item.raw_row_count)}</td><td>{formatNumber(item.cleaned_row_count)}</td><td>{formatNumber(item.rejected_row_count)}</td><td><StatusBadge status={item.status} /></td><td>{formatDate(item.created_at)}</td><td><div className="table-actions"><button className="text-button" onClick={() => setSelectedDatasetId(item.id)}><Database size={13} /> {tx('Pilih', 'Select')}</button><button className="text-button" onClick={() => void showDetail(item.id)}>{tx('Rincian', 'Details')}</button><span className="dataset-immutable-note" title={protectedNotice}><Lock size={12} /> {tx('Dilindungi', 'Protected')}</span></div></td></tr>)}</tbody></table></div>}
     </GlassCard>
-    {detailDatasetId !== null && <GlassCard title={tx(`Rincian dataset #${detailDatasetId}`, `Dataset #${detailDatasetId} Details`)} subtitle={tx('Informasi dataset yang dipilih.', 'Details for the selected dataset.')} action={<button className="icon-button" onClick={() => { setDetailDatasetId(null); setDetail(null); }} aria-label={tx('Tutup rincian', 'Close details')}>×</button>}>{detailLoading ? <StatePanel type="loading" title={tx('Memuat rincian', 'Loading details')} message={tx('Mengambil informasi dataset.', 'Fetching dataset information.')} /> : detailError ? <StatePanel type="error" title={tx('Rincian tidak tersedia', 'Details unavailable')} message={detailError} /> : <RecordDetails record={detail || {}} />}</GlassCard>}
-
-    <ConfirmModal
-      isOpen={Boolean(datasetToDelete)}
-      variant="danger"
-      title={tx('Konfirmasi Hapus Dataset', 'Confirm Dataset Deletion')}
-      icon={<Trash2 size={22} />}
-      confirmLabel={tx('Ya, Hapus Dataset', 'Yes, Delete Dataset')}
-      cancelLabel={tx('Batal', 'Cancel')}
-      onCancel={() => setDatasetToDelete(null)}
-      onConfirm={handleConfirmDelete}
-      message={
-        datasetToDelete ? (
-          <div>
-            <p>
-              {tx(
-                <>Apakah Anda yakin ingin menghapus dataset <strong>"{datasetToDelete.dataset_name}"</strong> (#{datasetToDelete.id})?</>,
-                <>Are you sure you want to delete dataset <strong>"{datasetToDelete.dataset_name}"</strong> (#{datasetToDelete.id})?</>,
-              )}
-            </p>
-            <p style={{ marginTop: '8px', color: '#fca5a5', fontSize: '12px' }}>
-              {tx('Catatan: Dataset yang sudah terdaftar menjadi acuan bagi proses Pencarian Parameter dan DBSCAN Final.', 'Note: Registered datasets serve as permanent references for Parameter Search and Final DBSCAN runs.')}
-            </p>
-          </div>
-        ) : null
-      }
-    />
+    {detailDatasetId !== null && <DetailModal isOpen title={tx(`Rincian dataset #${detailDatasetId}`, `Dataset #${detailDatasetId} Details`)} subtitle={tx('Informasi dataset yang dipilih.', 'Details for the selected dataset.')} icon={<Database size={20} />} onClose={() => { setDetailDatasetId(null); setDetail(null); setDetailError(null); }}>{detailLoading ? <StatePanel type="loading" title={tx('Memuat rincian', 'Loading details')} message={tx('Mengambil informasi dataset.', 'Fetching dataset information.')} /> : detailError ? <StatePanel type="error" title={tx('Rincian tidak tersedia', 'Details unavailable')} message={detailError} /> : <RecordDetails record={detail || {}} />}</DetailModal>}
   </div>;
 }
