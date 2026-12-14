@@ -1,10 +1,10 @@
 import {
-  ArrowRight, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Crosshair, Database,
+  ArrowRight, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, Crosshair, Database,
   Globe2, Layers3, MapPinned, RadioTower, ShieldCheck, Sparkles, Waves,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getPublicMetadata, getPublicSummary } from '../../api/services';
-import { SimulationTag, StatePanel, StatCard, formatNumber } from '../../components/ui';
+import { SimulationTag, StatePanel, StatCard, StatusBadge, TermHint, formatDate, formatNumber } from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { useI18n } from '../../i18n/LanguageContext';
 import { formatDatasetYearRange } from '../../utils/presentation';
@@ -15,6 +15,7 @@ export function HomePage() {
   const metadata = useResource(getPublicMetadata, []);
   const data = summary.data;
   const dataset = metadata.data?.dataset;
+  const run = metadata.data?.run;
   const datasetYearRange = formatDatasetYearRange(dataset);
   const silhouetteSampleSize = data?.silhouette_sample_size ?? metadata.data?.run?.silhouette_sample_size ?? null;
 
@@ -27,15 +28,29 @@ export function HomePage() {
           'SEISMAP menyajikan hasil penelitian klasterisasi spasial kejadian gempa bumi di Indonesia. Telusuri sebaran titik, pahami kelompok lokasi yang terbentuk, dan baca karakteristik setiap klaster melalui WebGIS.',
           'SEISMAP presents spatial clustering research on earthquake events across Indonesia. Explore event distributions, examine spatial cluster groups, and inspect cluster profiles through WebGIS.',
         )}</p>
-        <div className="hero-actions"><Link className="button button-primary" to="/peta-klaster">{tx('Jelajahi Peta Klaster', 'Explore Cluster Map')} <ArrowRight size={16} /></Link><Link className="button button-secondary" to="/analisis">{tx('Pahami Analisis', 'View Analysis')} <ArrowUpRight size={16} /></Link></div>
+        <div className="hero-actions"><a className="button button-primary" href="#ringkasan-hasil">{tx('Lihat Ringkasan Hasil', 'View Result Summary')} <ArrowRight size={16} /></a><a className="button button-secondary" href="#panduan-membaca">{tx('Panduan Membaca', 'Interpretation Guide')} <BookOpen size={16} /></a></div>
         <div className="hero-trust"><span><ShieldCheck size={15} />{tx('Hasil penelitian DBSCAN', 'DBSCAN research output')}</span><span><Crosshair size={15} />{tx('Koordinat · Haversine', 'Coordinates · Haversine')}</span><span><Database size={15} />{datasetYearRange ? tx(`Periode ${datasetYearRange}`, `Period ${datasetYearRange}`) : tx('Dataset penelitian aktif', 'Active research dataset')}</span></div>
       </div>
-      <div className="hero-visual" aria-label={tx('Ilustrasi visual geospasial Indonesia', 'Indonesia geospatial illustration')}>
-        <div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" /><div className="hero-orbit orbit-c" />
-        <div className="hero-globe"><div className="globe-grid" /><div className="island island-sumatra" /><div className="island island-java" /><div className="island island-kalimantan" /><div className="island island-sulawesi" /><div className="island island-papua" /><span className="map-ping ping-one" /><span className="map-ping ping-two" /><span className="map-ping ping-three" /></div>
-        <div className="floating-coordinate"><small>{tx('CAKUPAN PENELITIAN', 'RESEARCH COVERAGE')}</small><strong>INDONESIA</strong><span>{tx('90°–145° BT', '90°–145° E')}</span></div>
-        <div className="floating-live"><span className="pulse-dot" /><span><strong>{tx('Penelitian spasial', 'Spatial research')}</strong><small>DBSCAN · Haversine</small></span></div>
-      </div>
+      <section className="hero-result-panel glass-card" aria-labelledby="hero-result-title">
+        <div className="glass-card-inner">
+          <div className="hero-result-head">
+            <span className="hero-result-kicker" id="hero-result-title"><span className="overline-dot" />{tx('HASIL DBSCAN AKTIF', 'ACTIVE DBSCAN RESULT')}</span>
+            {run && <StatusBadge status={run.status} />}
+          </div>
+          {summary.loading && !data ? <StatePanel type="loading" title={tx('Memuat hasil aktif', 'Loading active result')} message={tx('Mengambil ringkasan dari sistem.', 'Fetching the published summary.')} /> : summary.error ? <StatePanel type="error" title={tx('Hasil belum tersedia', 'Result unavailable')} message={summary.error} /> : !data ? <StatePanel type="empty" title={tx('Belum ada hasil aktif', 'No active result yet')} message={tx('Hasil DBSCAN akan tampil setelah diaktifkan admin.', 'The DBSCAN result appears once an administrator activates it.')} /> : <>
+            <div className="hero-result-run">
+              <span>{tx('Run aktif', 'Active run')}</span>
+              <strong>{run ? `#${run.id}` : '—'}</strong>
+            </div>
+            {run && <div className="hero-result-meta">
+              <span><MapPinned size={13} />{data.dataset_name}{dataset?.source_name ? ` · ${dataset.source_name}` : ''}</span>
+              {datasetYearRange && <span><CalendarDays size={13} />{tx(`Periode ${datasetYearRange}`, `Period ${datasetYearRange}`)}</span>}
+              <span><Crosshair size={13} />{tx(`ε ${formatNumber(run.eps_km, 1)} km · MinPts ${formatNumber(run.min_samples)}`, `ε ${formatNumber(run.eps_km, 1)} km · MinPts ${formatNumber(run.min_samples)}`)}</span>
+              {run.activated_at && <span><Clock3 size={13} />{tx(`Diaktifkan ${formatDate(run.activated_at)} WIB`, `Activated ${formatDate(run.activated_at)} UTC+7`)}</span>}
+            </div>}
+          </>}
+        </div>
+      </section>
     </section>
 
     <section className="public-section intro-strip"><div><span className="section-index">{tx('01 / TENTANG PENELITIAN', '01 / ABOUT THE RESEARCH')}</span><h2>{tx(<>Melihat gempa dari<br /><em>pola ruangnya.</em></>, <>Understanding earthquakes by<br /><em>their spatial patterns.</em></>)}</h2></div><p>{tx(
@@ -54,14 +69,14 @@ export function HomePage() {
       <div className="scope-footnote"><CheckCircle2 size={15} /><span>{tx('Magnitudo, kedalaman, waktu, dan lokasi digunakan untuk membaca profil kejadian/klaster, bukan sebagai fitur pembentuk klaster DBSCAN.', 'Magnitude, depth, time, and location are used for post-clustering profiling, not as DBSCAN clustering input features.')}</span></div>
     </section>
 
-    <section className="public-section result-section">
-      <div className="section-heading-row"><div><span className="eyebrow">{tx('02 / RINGKASAN HASIL', '02 / RESULT SUMMARY')}</span><h2>{tx('Ringkasan Hasil Penelitian', 'Research Output Summary')}</h2><p className="section-description">{tx('Angka berikut berasal dari hasil DBSCAN aktif yang dipublikasikan melalui sistem.', 'Figures below come from the active DBSCAN run published via the system.')}</p></div><Link className="subtle-link" to="/analisis">{tx('Baca cara interpretasi', 'How to interpret')} <ArrowUpRight size={14} /></Link></div>
+    <section className="public-section result-section" id="ringkasan-hasil">
+      <div className="section-heading-row"><div><span className="eyebrow">{tx('02 / RINGKASAN HASIL', '02 / RESULT SUMMARY')}</span><h2>{tx('Ringkasan Hasil Penelitian', 'Research Output Summary')}</h2><p className="section-description">{tx('Angka berikut berasal dari hasil DBSCAN aktif yang dipublikasikan melalui sistem.', 'Figures below come from the active DBSCAN run published via the system.')}</p></div></div>
       {summary.loading ? <StatePanel type="loading" title={tx('Memuat ringkasan', 'Loading summary')} message={tx('Mengambil ringkasan penelitian dari sistem.', 'Fetching research summary from the system.')} /> : summary.error ? <StatePanel type="error" title={tx('Ringkasan belum tersedia', 'Summary unavailable')} message={summary.error} /> : data ? <>
         <div className="overview-grid">
           <StatCard label={tx('Titik gempa', 'Earthquake points')} value={formatNumber(data.total_points)} icon={<Waves size={18} />} tone="cyan" trend={tx('Observasi pada hasil aktif', 'Observations in active run')} />
           <StatCard label={tx('Klaster terbentuk', 'Clusters formed')} value={formatNumber(data.cluster_count)} icon={<Layers3 size={18} />} tone="violet" trend={tx('Kelompok spasial DBSCAN', 'DBSCAN spatial groups')} />
-          <StatCard label={tx('Titik Noise', 'Noise points')} value={formatNumber(data.noise_count)} icon={<Crosshair size={18} />} tone="amber" trend={tx(`${formatNumber(data.noise_percentage, 2)}% dari seluruh titik`, `${formatNumber(data.noise_percentage, 2)}% of total points`)} />
-          <StatCard label={tx('Skor Silhouette', 'Silhouette Score')} value={data.silhouette_score === null ? '—' : formatNumber(data.silhouette_score, 4)} icon={<Sparkles size={18} />} tone="teal" trend={silhouetteSampleSize != null && silhouetteSampleSize > 0 ? tx(`Sampel ${formatNumber(silhouetteSampleSize)} titik non-noise`, `Sample of ${formatNumber(silhouetteSampleSize)} non-noise points`) : tx('Indikator evaluasi klaster', 'Cluster evaluation indicator')} />
+          <StatCard label={<>{tx('Titik Noise', 'Noise points')} <TermHint term="noise" /></>} value={formatNumber(data.noise_count)} icon={<Crosshair size={18} />} tone="amber" trend={tx(`${formatNumber(data.noise_percentage, 2)}% dari seluruh titik`, `${formatNumber(data.noise_percentage, 2)}% of total points`)} />
+          <StatCard label={<>{tx('Skor Silhouette', 'Silhouette Score')} <TermHint term="silhouette" /></>} value={data.silhouette_score === null ? '—' : formatNumber(data.silhouette_score, 4)} icon={<Sparkles size={18} />} tone="teal" trend={silhouetteSampleSize != null && silhouetteSampleSize > 0 ? tx(`Sampel ${formatNumber(silhouetteSampleSize)} titik non-noise`, `Sample of ${formatNumber(silhouetteSampleSize)} non-noise points`) : tx('Indikator evaluasi klaster', 'Cluster evaluation indicator')} />
         </div>
         <div className="data-provenance"><Database size={16} /><span><strong>{data.dataset_name}</strong>{dataset?.source_name ? ` · ${dataset.source_name}` : ''}{dataset?.start_date && dataset?.end_date ? ` · ${dataset.start_date} – ${dataset.end_date}` : ''}</span><span className="provenance-note">{tx('Sumber: hasil DBSCAN aktif', 'Source: active DBSCAN run')}</span></div>
       </> : <StatePanel type="empty" title={tx('Belum ada hasil penelitian aktif', 'No active research run published')} message={tx('Ringkasan akan tersedia setelah hasil DBSCAN berstatus Berhasil dan diaktifkan oleh admin. Tampilan ini tidak menggantinya dengan data BMKG realtime.', 'The summary will appear once a successful DBSCAN run is activated by an administrator. It is kept separate from live BMKG feeds.')} />}
@@ -80,7 +95,7 @@ export function HomePage() {
       </div>
     </section>
 
-    <section className="public-section interpretation-section">
+    <section className="public-section interpretation-section" id="panduan-membaca">
       <div className="section-heading-row"><div><span className="eyebrow">{tx('04 / PANDUAN MEMBACA', '04 / INTERPRETATION GUIDE')}</span><h2>{tx('Klaster bukan tingkat bahaya', 'Clusters are not hazard levels')}</h2><p className="section-description">{tx('Label hasil DBSCAN menjelaskan pola kedekatan spasial, bukan peringkat kekuatan atau risiko gempa.', 'DBSCAN cluster labels describe spatial proximity density, not seismic severity or hazard ranking.')}</p></div></div>
       <div className="interpretation-grid">
         <article className="interpret-card glass-card"><span className="interpret-symbol cluster-symbol"><Layers3 size={19} /></span><h3>{tx('Klaster', 'Cluster')}</h3><p>{tx('Kumpulan titik yang memiliki kepadatan dan kedekatan spasial sesuai parameter DBSCAN. Nomor klaster hanya identitas, bukan urutan prioritas.', 'A dense group of spatially close points under DBSCAN parameters. Cluster numbers are nominal identifiers, not priority rankings.')}</p></article>
@@ -98,6 +113,6 @@ export function HomePage() {
       </div>
     </section>
 
-    <section className="separation-note glass-card"><div className="separation-icon"><RadioTower size={19} /></div><div><span className="eyebrow">{tx('DUA SUMBER INFORMASI', 'TWO DISTINCT SOURCES')}</span><h3>{tx('Penelitian DBSCAN dan informasi BMKG memiliki tujuan berbeda', 'DBSCAN research and BMKG updates serve different purposes')}</h3><p>{tx('WebGIS penelitian membaca hasil DBSCAN aktif dari sistem. Halaman Gempa Terkini membaca informasi BMKG melalui layanan informasi terkini. Keduanya ditampilkan terpisah dan tidak digabungkan ke dalam dataset atau hasil penelitian.', 'The research WebGIS reads the active DBSCAN run from the system, while Latest Earthquakes fetches live BMKG alerts. Both remain strictly separated and never merged.')}</p></div><Link to="/gempa-terkini" className="subtle-link">{tx('Buka informasi terkini', 'Open latest updates')} <ArrowUpRight size={14} /></Link></section>
+    <section className="separation-note glass-card"><div className="separation-icon"><RadioTower size={19} /></div><div><span className="eyebrow">{tx('DUA SUMBER INFORMASI', 'TWO DISTINCT SOURCES')}</span><h3>{tx('Penelitian DBSCAN dan informasi BMKG memiliki tujuan berbeda', 'DBSCAN research and BMKG updates serve different purposes')}</h3><p>{tx('WebGIS penelitian membaca hasil DBSCAN aktif dari sistem. Halaman Gempa Terkini membaca informasi BMKG melalui layanan informasi terkini. Keduanya ditampilkan terpisah dan tidak digabungkan ke dalam dataset atau hasil penelitian.', 'The research WebGIS reads the active DBSCAN run from the system, while Latest Earthquakes fetches live BMKG alerts. Both remain strictly separated and never merged.')}</p></div></section>
   </div>;
 }

@@ -12,7 +12,7 @@ export function GlassCard({ children, className = '', title, subtitle, action }:
   return <section className={`glass-card ${className}`}><div className="glass-card-inner">{(title || subtitle || action) && <div className="card-heading"><div>{title && (typeof title === 'string' ? <h3>{title}</h3> : title)}{subtitle && (typeof subtitle === 'string' ? <p>{subtitle}</p> : subtitle)}</div>{action}</div>}{children}</div></section>;
 }
 
-export function StatCard({ label, value, suffix, icon, trend, tone = 'cyan' }: { label: string; value: string | number; suffix?: string; icon: ReactNode; trend?: string; tone?: 'cyan' | 'violet' | 'teal' | 'amber' }) {
+export function StatCard({ label, value, suffix, icon, trend, tone = 'cyan' }: { label: ReactNode; value: string | number; suffix?: string; icon: ReactNode; trend?: string; tone?: 'cyan' | 'violet' | 'teal' | 'amber' }) {
   return <div className={`stat-card stat-${tone}`}><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><div className="stat-value">{value}{suffix && <small>{suffix}</small>}</div>{trend && <div className="stat-foot">{trend}</div>}</div>;
 }
 
