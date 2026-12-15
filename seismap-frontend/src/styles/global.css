@@ -351,6 +351,25 @@ input::placeholder, select:invalid { color: #637c92; }
 .region-rank-panel li strong { display: block; color: #dceafa; }
 .region-rank-panel li small { color: #6f8ba2; font-size: 8px; }
 .region-rank-empty { justify-content: center; color: #627e95; }
+.coverage-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.coverage-stat { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.025); }
+.coverage-stat span { display: block; color: #7f96ab; font-size: 9px; line-height: 1.5; }
+.coverage-stat strong { display: block; margin-top: 6px; color: #eef6ff; font-family: 'Space Grotesk', sans-serif; font-size: 22px; letter-spacing: -.03em; }
+.coverage-toolbar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.coverage-search { display: inline-flex; align-items: center; gap: 8px; min-width: min(320px, 100%); flex: 1 1 260px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.03); color: #7f96ab; }
+.coverage-search input { width: 100%; min-width: 0; min-height: 40px; border: 0; background: transparent; color: #dceafa; font: inherit; font-size: 11px; outline: none; }
+.coverage-search input::placeholder { color: #688099; }
+.coverage-filter { display: grid; gap: 5px; color: #8fa5ba; font-size: 9px; font-weight: 700; }
+.coverage-filter select { min-width: 180px; }
+.coverage-result-note { margin-bottom: 10px; color: #8fa5ba; font-size: 10px; }
+.coverage-table td { vertical-align: middle; }
+.coverage-region-name strong { display: block; color: #dceafa; }
+.coverage-region-name small { color: #6f8ba2; font-size: 8px; }
+.coverage-status-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; font-size: 8px; font-weight: 700; white-space: nowrap; }
+.coverage-status-badge.is-tanpa_gempa { color: #f0b7a8; background: rgba(214, 111, 96, .14); border: 1px solid rgba(214, 111, 96, .24); }
+.coverage-status-badge.is-hanya_noise { color: #f3cf8b; background: rgba(214, 166, 75, .14); border: 1px solid rgba(214, 166, 75, .24); }
+.coverage-status-badge.is-terklaster { color: #8ee3c0; background: rgba(77, 209, 165, .12); border: 1px solid rgba(77, 209, 165, .24); }
+.coverage-empty { padding: 18px !important; text-align: center; color: #7f96ab; }
 .analysis-reading-note { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; color: #91a8bc; border: 1px solid rgba(149,131,255,.14); border-radius: 11px; background: rgba(149,131,255,.045); }
 .analysis-reading-note svg { flex: 0 0 auto; margin-top: 1px; color: #a99aff; }
 .analysis-reading-note p { margin: 0; font-size: 10px; line-height: 1.7; }
@@ -2836,6 +2855,9 @@ body { overflow-x: clip; color: var(--text); font-size: 14px; line-height: 1.55;
   .region-map-note {
     margin-left: 0;
   }
+  .coverage-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 620px) {
   .public-nav {
@@ -2989,6 +3011,14 @@ body { overflow-x: clip; color: var(--text); font-size: 14px; line-height: 1.55;
   }
   .region-unmapped {
     margin-left: 0;
+  }
+  .coverage-stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .coverage-filter,
+  .coverage-filter select {
+    width: 100%;
+    min-width: 0;
   }
 }
 

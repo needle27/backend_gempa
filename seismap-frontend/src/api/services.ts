@@ -20,7 +20,7 @@ import {
 import type {
   AdminDetailRecord, AuditLogRecord, AuditLogResult, ClusterProfile, ClusterRegionSummary, DatasetItem, JobListResult,
   DatasetValidationResult, DBSCANRun, ParameterExperiment, ProcessingJob,
-  PublicMetadata, PublicSummary, RealtimeEarthquake, RealtimeFeed,
+  PublicMetadata, PublicSummary, RealtimeEarthquake, RealtimeFeed, RegionCoverageSummary,
   ResearchEarthquake, UploadResult,
 } from '../types/domain';
 
@@ -42,6 +42,7 @@ function handlePublicMetadataSync(metadata: PublicMetadata): void {
     invalidateCacheKey('public', 'summary');
     invalidateCacheKey('public', 'profiles');
     invalidateCacheKey('public', 'cluster-regions');
+    invalidateCacheKey('public', 'region-coverage');
     clearMapDataIndexedDb();
   }
   lastPublicRunSignature = nextSignature;
@@ -120,6 +121,23 @@ export async function getClusterRegions(options?: CacheRequestOptions): Promise<
     async () => {
       try { return await apiRequest<ClusterRegionSummary[]>('/api/cluster-wilayah?top=5'); }
       catch (error) { if (error instanceof ApiError && error.code === 'NO_ACTIVE_RUN') return []; throw error; }
+    },
+  );
+}
+
+export async function getRegionCoverage(options?: CacheRequestOptions): Promise<RegionCoverageSummary | null> {
+  if (IS_PREVIEW_MODE) return null;
+  return resolveCachedResource(
+    {
+      namespace: 'public',
+      key: 'region-coverage',
+      staleTimeMs: PUBLIC_PROFILES_STALE_TIME_MS,
+      forceRefresh: options?.forceRefresh,
+      shouldCache: (data) => data !== null,
+    },
+    async () => {
+      try { return await apiRequest<RegionCoverageSummary>('/api/cakupan-wilayah'); }
+      catch (error) { if (error instanceof ApiError && error.code === 'NO_ACTIVE_RUN') return null; throw error; }
     },
   );
 }

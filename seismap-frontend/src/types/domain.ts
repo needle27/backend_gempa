@@ -286,6 +286,42 @@ export interface ClusterRegionSummary {
   top_regency: ClusterRegionCount | null;
 }
 
+export type RegionCoverageStatus = 'tanpa_gempa' | 'hanya_noise' | 'terklaster';
+
+export interface RegionCoverageItem {
+  code: string;
+  name: string;
+  level: 'province' | 'regency';
+  total_events: number;
+  clustered_events: number;
+  noise_events: number;
+  cluster_count: number;
+  status: RegionCoverageStatus;
+}
+
+export interface RegionCoverageCounts {
+  total: number;
+  tanpa_gempa: number;
+  hanya_noise: number;
+  terklaster: number;
+}
+
+export interface RegionCoverageSummary {
+  run_id: number;
+  regions: RegionCoverageItem[];
+  unmapped: {
+    total_events: number;
+    clustered_events: number;
+    noise_events: number;
+    cluster_count: number;
+  };
+  counts: {
+    province: RegionCoverageCounts;
+    regency: RegionCoverageCounts;
+    total: RegionCoverageCounts;
+  };
+}
+
 export interface ResearchEarthquake {
   id: number;
   event_id: string;

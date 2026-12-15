@@ -5,7 +5,7 @@ from repositories.earthquake_repository import EarthquakeRepository
 from repositories.run_repository import RunRepository
 from repositories.cluster_profile_repository import ClusterProfileRepository
 from services.exceptions import NotFoundError, ValidationError
-from services.region_service import summarize_cluster_regions
+from services.region_service import summarize_cluster_regions, summarize_region_coverage
 from utils.db_retry import run_read_with_retry
 
 
@@ -123,6 +123,16 @@ class WebGISService:
             rows = self.earthquakes.list_cluster_region_points(run.id)
             summaries = summarize_cluster_regions(rows, top_n=top_n)
             return [{"run_id": run.id, **item} for item in summaries]
+
+        return run_read_with_retry(_query)
+
+    def get_region_coverage(self):
+        """Show provinces/regencies with no events or only noise in the active run."""
+
+        def _query():
+            run, _ = self._active_context()
+            rows = self.earthquakes.list_cluster_region_points(run.id, include_noise=True)
+            return {"run_id": run.id, **summarize_region_coverage(rows)}
 
         return run_read_with_retry(_query)
 

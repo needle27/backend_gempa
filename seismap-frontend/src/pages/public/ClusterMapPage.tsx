@@ -81,7 +81,7 @@ export function ClusterMapPage() {
   });
   const [reloadNonce, setReloadNonce] = useState(0);
   const [clusterFilter, setClusterFilter] = useState('all');
-  const [noiseOnly, setNoiseOnly] = useState(false);
+  const [noiseFilter, setNoiseFilter] = useState<'all' | 'hide' | 'only'>('all');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isLegendOpen, setIsLegendOpen] = useState(false);
 
@@ -229,36 +229,38 @@ export function ClusterMapPage() {
   const { metadata, summary, points } = mapState;
 
   const filtered = useMemo(() => (points || []).filter((point) => {
-    if (noiseOnly && !point.is_noise && point.cluster_id !== -1) return false;
+    const isNoisePoint = point.is_noise || point.cluster_id === -1;
+    if (noiseFilter === 'only' && !isNoisePoint) return false;
+    if (noiseFilter === 'hide' && isNoisePoint) return false;
     if (clusterFilter !== 'all' && String(point.cluster_id) !== clusterFilter) return false;
     return true;
-  }), [points, clusterFilter, noiseOnly]);
+  }), [points, clusterFilter, noiseFilter]);
 
   const clusters = useMemo(
     () => [...new Set((points || []).filter((p) => p.cluster_id !== -1).map((p) => p.cluster_id))].sort((a, b) => a - b),
     [points],
   );
 
-  const activeFilterCount = clusterFilter !== 'all' || noiseOnly ? 1 : 0;
+  const activeFilterCount = (clusterFilter !== 'all' ? 1 : 0) + (noiseFilter !== 'all' ? 1 : 0);
   const datasetYearRange = formatDatasetYearRange(metadata?.dataset);
 
   const handleClusterFilterChange = (value: string) => {
     setClusterFilter(value);
-    if (value !== 'all') {
-      setNoiseOnly(false);
+    if (value !== 'all' && noiseFilter === 'only') {
+      setNoiseFilter('all');
     }
   };
 
-  const handleNoiseOnlyChange = (checked: boolean) => {
-    setNoiseOnly(checked);
-    if (checked) {
+  const handleNoiseFilterChange = (value: 'all' | 'hide' | 'only') => {
+    setNoiseFilter(value);
+    if (value === 'only') {
       setClusterFilter('all');
     }
   };
 
   const resetFilters = () => {
     setClusterFilter('all');
-    setNoiseOnly(false);
+    setNoiseFilter('all');
   };
 
   useEffect(() => {
@@ -319,7 +321,7 @@ export function ClusterMapPage() {
       {summary && <div className="map-run-summary"><div><span>{tx('JUMLAH TITIK', 'TOTAL POINTS')}</span><strong>{formatNumber(summary.total_points)}</strong></div><div><span>{tx('JUMLAH KLASTER', 'CLUSTER COUNT')}</span><strong>{formatNumber(summary.cluster_count)}</strong></div><div><span>{tx('TITIK NOISE', 'NOISE POINTS')}</span><strong>{formatNumber(summary.noise_count)} <small>({formatNumber(summary.noise_percentage, 2)}%)</small></strong></div></div>}
 
       {/* Desktop Toolbar (>= lg) */}
-      <div className="map-toolbar glass-card"><div className="map-toolbar-title"><span className="live-indicator" /><div><strong>{tx('Peta penelitian Indonesia', 'Indonesia research map')}</strong><small>{tx('Hasil', 'Run')} #{metadata.run.id} · {metadata.run.metric} · {tx('status', 'status')} {statusLabel(metadata.run.status, lang)}</small></div></div><div className="map-filters"><label><Filter size={14} /><select value={clusterFilter} onChange={(e) => handleClusterFilterChange(e.target.value)}><option value="all">{tx('Semua klaster', 'All clusters')}</option>{clusters.map((id) => <option key={id} value={id}>{tx('Klaster', 'Cluster')} {id}</option>)}</select></label><label className="toggle-label"><input type="checkbox" checked={noiseOnly} onChange={(e) => handleNoiseOnlyChange(e.target.checked)} /> {tx('Hanya Noise', 'Noise Only')}</label><button className="icon-button" onClick={resetFilters} aria-label={tx('Reset filter', 'Reset filter')}><RefreshCw size={15} /></button></div></div>
+      <div className="map-toolbar glass-card"><div className="map-toolbar-title"><span className="live-indicator" /><div><strong>{tx('Peta penelitian Indonesia', 'Indonesia research map')}</strong><small>{tx('Hasil', 'Run')} #{metadata.run.id} · {metadata.run.metric} · {tx('status', 'status')} {statusLabel(metadata.run.status, lang)}</small></div></div><div className="map-filters"><label><Filter size={14} /><select value={clusterFilter} onChange={(e) => handleClusterFilterChange(e.target.value)}><option value="all">{tx('Semua klaster', 'All clusters')}</option>{clusters.map((id) => <option key={id} value={id}>{tx('Klaster', 'Cluster')} {id}</option>)}</select></label><label className="toggle-label"><span>{tx('Noise', 'Noise')}</span><select value={noiseFilter} onChange={(e) => handleNoiseFilterChange(e.target.value as 'all' | 'hide' | 'only')} aria-label={tx('Filter noise', 'Noise filter')}><option value="all">{tx('Tampilkan semua', 'Show all')}</option><option value="hide">{tx('Sembunyikan noise', 'Hide noise')}</option><option value="only">{tx('Hanya noise', 'Noise only')}</option></select></label><button className="icon-button" onClick={resetFilters} aria-label={tx('Reset filter', 'Reset filter')}><RefreshCw size={15} /></button></div></div>
 
       {/* Mobile Action Bar (< lg): sejajar rapi di atas peta, tidak menutupi konten */}
       <div className="map-mobile-bar glass-card lg:hidden">
@@ -328,11 +330,13 @@ export function ClusterMapPage() {
           <div>
             <strong>{tx('Hasil', 'Run')} #{metadata.run.id}</strong>
             <small>
-              {noiseOnly
-                ? tx('Filter aktif: Hanya Noise (−1)', 'Active filter: Noise Only (−1)')
-                : clusterFilter !== 'all'
-                  ? tx(`Filter aktif: Klaster ${clusterFilter}`, `Active filter: Cluster ${clusterFilter}`)
-                  : `${formatNumber(points?.length ?? 0)} ${tx('titik aktif', 'active points')}`}
+              {clusterFilter !== 'all'
+                ? tx(`Filter aktif: Klaster ${clusterFilter}`, `Active filter: Cluster ${clusterFilter}`)
+                : noiseFilter === 'hide'
+                  ? tx('Filter aktif: Noise disembunyikan', 'Active filter: Noise hidden')
+                  : noiseFilter === 'only'
+                    ? tx('Filter aktif: Hanya Noise (−1)', 'Active filter: Noise Only (−1)')
+                    : `${formatNumber(points?.length ?? 0)} ${tx('titik aktif', 'active points')}`}
             </small>
           </div>
         </div>
@@ -382,9 +386,11 @@ export function ClusterMapPage() {
                   <Crosshair size={20} />
                   <strong>{tx('Tidak ada titik gempa untuk filter saat ini', 'No earthquake points match the current filter')}</strong>
                   <p>
-                    {noiseOnly
-                      ? tx('Tidak terdapat titik noise (−1) pada hasil klasterisasi aktif atau filter terlalu ketat.', 'No noise (−1) points exist in the active run or the filter is too restrictive.')
-                      : tx('Kombinasi filter yang dipilih menghasilkan 0 kejadian gempa.', 'The selected filter combination returned 0 earthquake events.')}
+                    {noiseFilter === 'only'
+                      ? tx('Tidak terdapat titik noise (−1) pada hasil klasterisasi aktif.', 'No noise (−1) points exist in the active run.')
+                      : noiseFilter === 'hide'
+                        ? tx('Semua titik yang cocok saat ini adalah noise. Matikan filter "Sembunyikan noise" untuk melihatnya.', 'All matching points are noise. Turn off "Hide noise" to see them.')
+                        : tx('Kombinasi filter yang dipilih menghasilkan 0 kejadian gempa.', 'The selected filter combination returned 0 earthquake events.')}
                   </p>
                   {activeFilterCount > 0 && (
                     <button type="button" className="button button-secondary" onClick={resetFilters}>
@@ -472,15 +478,18 @@ export function ClusterMapPage() {
                 ))}
               </select>
             </label>
+            <label className="drawer-filter-label">
+              <span>{tx('NOISE', 'NOISE')}</span>
+              <select
+                value={noiseFilter}
+                onChange={(e) => handleNoiseFilterChange(e.target.value as 'all' | 'hide' | 'only')}
+              >
+                <option value="all">{tx('Tampilkan semua', 'Show all')}</option>
+                <option value="hide">{tx('Sembunyikan noise (−1)', 'Hide noise (−1)')}</option>
+                <option value="only">{tx('Hanya noise (−1)', 'Noise only (−1)')}</option>
+              </select>
+            </label>
             <div className="drawer-filter-actions">
-              <label className="toggle-label">
-                <input
-                  type="checkbox"
-                  checked={noiseOnly}
-                  onChange={(e) => handleNoiseOnlyChange(e.target.checked)}
-                />
-                <span>{tx('Hanya Noise (−1)', 'Noise Only (−1)')}</span>
-              </label>
               <button
                 type="button"
                 className="icon-button"

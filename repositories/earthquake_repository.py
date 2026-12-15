@@ -130,8 +130,11 @@ class EarthquakeRepository(BaseRepository):
         )
         return list(self.session.execute(statement))
 
-    def list_cluster_region_points(self, run_id):
-        """Cluster id and coordinates for every non-noise point of one run."""
+    def list_cluster_region_points(self, run_id, *, include_noise=False):
+        """Cluster id and coordinates for every point of one run."""
+        conditions = [DBSCANMembership.dbscan_run_id == run_id]
+        if not include_noise:
+            conditions.append(DBSCANMembership.cluster_id >= 0)
         statement = (
             select(
                 DBSCANMembership.cluster_id,
@@ -143,10 +146,7 @@ class EarthquakeRepository(BaseRepository):
                 (DBSCANMembership.gempa_id == Earthquake.id)
                 & (DBSCANMembership.dataset_id == Earthquake.dataset_id),
             )
-            .where(
-                DBSCANMembership.dbscan_run_id == run_id,
-                DBSCANMembership.cluster_id >= 0,
-            )
+            .where(*conditions)
             .order_by(
                 DBSCANMembership.cluster_id.asc(),
                 DBSCANMembership.gempa_id.asc(),

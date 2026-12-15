@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, BookOpen, CalendarRange, Compass, Layers3, MapPin, Waves } from 'lucide-react';
-import { getClusterProfiles, getClusterRegions, getPublicMetadata, getPublicSummary } from '../../api/services';
+import { Activity, BookOpen, CalendarRange, Compass, Layers3, MapPin, Search, Waves } from 'lucide-react';
+import { getClusterProfiles, getClusterRegions, getPublicMetadata, getPublicSummary, getRegionCoverage } from '../../api/services';
+import type { RegionCoverageStatus } from '../../types/domain';
 import {
   ClusterDistributionChart,
   ClusterScopeControl,
@@ -22,8 +23,10 @@ export function AnalysisPage() {
   const profiles = useResource(getClusterProfiles, []);
   const metadata = useResource(getPublicMetadata, []);
   const regions = useResource(getClusterRegions, []);
+  const coverage = useResource(getRegionCoverage, []);
   const rows = profiles.data || [];
   const regionRows = regions.data || [];
+  const profileByCluster = useMemo(() => new Map(rows.map((item) => [item.cluster_id, item])), [rows]);
   const [profilePage, setProfilePage] = useState(1);
   const [profilePageSize, setProfilePageSize] = useState(10);
   const [distScope, setDistScope] = useState<ClusterChartScope>('top10');
@@ -31,6 +34,24 @@ export function AnalysisPage() {
   const [avgScope, setAvgScope] = useState<ClusterChartScope>('top10');
   const [selectedRegionCluster, setSelectedRegionCluster] = useState<number | null>(null);
   const activeRegion = regionRows.find((item) => item.cluster_id === selectedRegionCluster) || regionRows[0] || null;
+  const [coverageStatus, setCoverageStatus] = useState<'tanpa_klaster' | RegionCoverageStatus | 'all'>('tanpa_klaster');
+  const [coverageLevel, setCoverageLevel] = useState<'all' | 'province' | 'regency'>('all');
+  const [coverageQuery, setCoverageQuery] = useState('');
+  const [coveragePage, setCoveragePage] = useState(1);
+  const coverageRows = useMemo(() => {
+    const query = coverageQuery.trim().toLowerCase();
+    return (coverage.data?.regions || []).filter((item) => {
+      if (coverageLevel !== 'all' && item.level !== coverageLevel) return false;
+      if (coverageStatus === 'tanpa_klaster' && item.status === 'terklaster') return false;
+      if (coverageStatus !== 'all' && coverageStatus !== 'tanpa_klaster' && item.status !== coverageStatus) return false;
+      return !query || item.name.toLowerCase().includes(query) || item.code.toLowerCase().includes(query);
+    });
+  }, [coverage.data, coverageLevel, coverageStatus, coverageQuery]);
+  const coveragePageSize = 10;
+  const totalCoveragePages = Math.max(1, Math.ceil(coverageRows.length / coveragePageSize));
+  const safeCoveragePage = Math.min(coveragePage, totalCoveragePages);
+  const coverageStartIndex = coverageRows.length === 0 ? 0 : (safeCoveragePage - 1) * coveragePageSize;
+  const visibleCoverageRows = coverageRows.slice(coverageStartIndex, coverageStartIndex + coveragePageSize);
   const totalProfilePages = Math.max(1, Math.ceil(rows.length / profilePageSize));
   const safeProfilePage = Math.min(profilePage, totalProfilePages);
   const pageStartIndex = rows.length === 0 ? 0 : (safeProfilePage - 1) * profilePageSize;
@@ -45,6 +66,16 @@ export function AnalysisPage() {
   useEffect(() => {
     setProfilePage(1);
   }, [rows.length, profilePageSize]);
+
+  useEffect(() => {
+    setCoveragePage(1);
+  }, [coverageStatus, coverageLevel, coverageQuery, coverageRows.length]);
+
+  const coverageStatusLabel = (status: RegionCoverageStatus) => status === 'tanpa_gempa'
+    ? tx('Tanpa gempa', 'No earthquakes')
+    : status === 'hanya_noise'
+      ? tx('Hanya noise / non-klaster', 'Noise only / non-cluster')
+      : tx('Masuk klaster', 'Clustered');
 
   return <div className="page-stack public-analysis-page">
     <PageHeader eyebrow={tx('ANALISIS PUBLIK / PROFIL KLASTER', 'PUBLIC ANALYSIS / CLUSTER PROFILES')} title={tx('Analisis Spasial', 'Spatial Analysis')} description={tx('Pahami struktur klaster dan karakteristik kejadian gempa yang menyusunnya. Halaman ini memisahkan hasil pembentukan klaster dari analisis profil setelah klaster terbentuk.', 'Examine cluster structures and member earthquake characteristics. This view separates cluster formation from post-clustering profiling.')} action={<SimulationTag />} />
@@ -137,7 +168,11 @@ export function AnalysisPage() {
                   <div className="region-cluster-toolbar">
                     <label htmlFor="region-cluster-select">{tx('Pilih klaster', 'Select cluster')}</label>
                     <select id="region-cluster-select" value={activeRegion.cluster_id} onChange={(event) => setSelectedRegionCluster(Number(event.target.value))}>
-                      {regionRows.map((item) => <option key={item.cluster_id} value={item.cluster_id}>C{item.cluster_id} · {item.top_regency?.name || tx('Tanpa daratan', 'No land area')}</option>)}
+                      {regionRows.map((item) => {
+                        const fallback = profileByCluster.get(item.cluster_id)?.dominant_location || tx('Tanpa daratan administratif', 'No administrative land area');
+                        const label = item.top_regency?.name || item.top_province?.name || fallback;
+                        return <option key={item.cluster_id} value={item.cluster_id}>C{item.cluster_id} · {label}</option>;
+                      })}
                     </select>
                     <span className="region-map-note"><MapPin size={14} />{tx('Batas: Kepmendagri 300.2.2-2138/2025', 'Boundaries: Kepmendagri 300.2.2-2138/2025')}</span>
                   </div>
@@ -147,6 +182,13 @@ export function AnalysisPage() {
                     <span>{tx('titik berada di dalam kabupaten/kota', 'points fall inside a regency/city')}</span>
                     <span className="region-unmapped">{formatNumber(activeRegion.unmapped_points)} {tx('titik di luar daratan administratif', 'points outside administrative land')}</span>
                   </div>
+                  {activeRegion.mapped_points === 0 && profileByCluster.get(activeRegion.cluster_id)?.dominant_location && (
+                    <p className="muted-text" style={{ marginTop: 10 }}>
+                      {tx('Lokasi dominan data (BMKG): ', 'Dominant data location (BMKG): ')}
+                      <strong>{profileByCluster.get(activeRegion.cluster_id)?.dominant_location}</strong>
+                      {tx('. Tidak ada titik yang jatuh di dalam batas kabupaten/kota daratan, jadi wilayah administratif daratan tidak dihitung.', '. No points fall inside land regency/city boundaries, so no land administrative region is counted.')}
+                    </p>
+                  )}
                   <div className="region-rank-grid">
                     <section className="region-rank-panel">
                       <h4>{tx('Provinsi dominan', 'Dominant provinces')}</h4>
@@ -158,6 +200,47 @@ export function AnalysisPage() {
                     </section>
                   </div>
                   <p className="muted-text" style={{ marginTop: 12 }}>{tx('Persentase dihitung terhadap seluruh anggota klaster, termasuk titik di laut atau di luar batas administrasi. Satu kejadian hanya dihitung pada satu kabupaten/kota.', 'Percentages use all cluster members, including offshore or otherwise unmapped points. Each event is counted in only one regency/city.')}</p>
+                </>}
+        </GlassCard>
+        <GlassCard title={tx('Cakupan wilayah administratif', 'Administrative region coverage')} subtitle={tx('Menampilkan provinsi dan kabupaten/kota yang tidak memiliki gempa, hanya memiliki gempa noise (tidak masuk klaster), atau masuk klaster pada hasil DBSCAN aktif.', 'Shows provinces and regencies/cities with no earthquakes, noise-only earthquakes, or clustered earthquakes in the active DBSCAN run.')}>
+          {coverage.loading ? <StatePanel type="loading" title={tx('Memuat cakupan wilayah', 'Loading region coverage')} message={tx('Menghitung cakupan wilayah administratif.', 'Calculating administrative region coverage.')} />
+            : coverage.error ? <StatePanel type="error" title={tx('Cakupan wilayah belum tersedia', 'Region coverage unavailable')} message={coverage.error || tx('Data cakupan tidak dapat dimuat.', 'Coverage data could not be loaded.')} />
+              : !coverage.data ? <StatePanel type="empty" title={tx('Belum ada data cakupan', 'No coverage data yet')} message={tx('Data muncul setelah ada hasil DBSCAN aktif.', 'Data appears once an active DBSCAN run exists.')} />
+                : <>
+                  <div className="coverage-stats-grid">
+                    <div className="coverage-stat"><span>{tx('Provinsi tanpa gempa', 'Provinces with no earthquakes')}</span><strong className="tabular-nums">{formatNumber(coverage.data.counts.province.tanpa_gempa)}</strong></div>
+                    <div className="coverage-stat"><span>{tx('Provinsi hanya noise', 'Noise-only provinces')}</span><strong className="tabular-nums">{formatNumber(coverage.data.counts.province.hanya_noise)}</strong></div>
+                    <div className="coverage-stat"><span>{tx('Kab/Kota tanpa gempa', 'Regencies with no earthquakes')}</span><strong className="tabular-nums">{formatNumber(coverage.data.counts.regency.tanpa_gempa)}</strong></div>
+                    <div className="coverage-stat"><span>{tx('Kab/Kota hanya noise', 'Noise-only regencies')}</span><strong className="tabular-nums">{formatNumber(coverage.data.counts.regency.hanya_noise)}</strong></div>
+                  </div>
+                  <div className="coverage-toolbar">
+                    <label className="coverage-search"><Search size={14} /><input value={coverageQuery} onChange={(event) => setCoverageQuery(event.target.value)} placeholder={tx('Cari provinsi/kabupaten/kota...', 'Search province/regency/city...')} aria-label={tx('Cari wilayah', 'Search region')} /></label>
+                    <label className="coverage-filter"><span>{tx('Status', 'Status')}</span><select value={coverageStatus} onChange={(event) => setCoverageStatus(event.target.value as typeof coverageStatus)}>
+                      <option value="tanpa_klaster">{tx('Tanpa klaster / tanpa gempa', 'No cluster / no earthquakes')}</option>
+                      <option value="tanpa_gempa">{tx('Tanpa gempa', 'No earthquakes')}</option>
+                      <option value="hanya_noise">{tx('Hanya noise', 'Noise only')}</option>
+                      <option value="terklaster">{tx('Masuk klaster', 'Clustered')}</option>
+                      <option value="all">{tx('Semua status', 'All statuses')}</option>
+                    </select></label>
+                    <label className="coverage-filter"><span>{tx('Tingkat', 'Level')}</span><select value={coverageLevel} onChange={(event) => setCoverageLevel(event.target.value as typeof coverageLevel)}>
+                      <option value="all">{tx('Provinsi & Kab/Kota', 'Provinces & regencies')}</option>
+                      <option value="province">{tx('Provinsi', 'Province')}</option>
+                      <option value="regency">{tx('Kabupaten/Kota', 'Regency/City')}</option>
+                    </select></label>
+                  </div>
+                  <div className="coverage-result-note" aria-live="polite">{tx('Menampilkan', 'Showing')} <strong className="tabular-nums">{formatNumber(coverageRows.length === 0 ? 0 : coverageStartIndex + 1)}–{formatNumber(Math.min(coverageStartIndex + coveragePageSize, coverageRows.length))}</strong> {tx('dari', 'of')} <strong className="tabular-nums">{formatNumber(coverageRows.length)}</strong> {tx('wilayah', 'regions')}</div>
+                  <div className="table-scroll"><table className="data-table coverage-table"><thead><tr><th>{tx('Wilayah', 'Region')}</th><th>{tx('Tingkat', 'Level')}</th><th>{tx('Status', 'Status')}</th><th>{tx('Total gempa', 'Total quakes')}</th><th>{tx('Masuk klaster', 'Clustered')}</th><th>{tx('Noise', 'Noise')}</th><th>{tx('Jumlah klaster', 'Cluster count')}</th></tr></thead><tbody>
+                    {visibleCoverageRows.length === 0 ? <tr><td colSpan={7} className="coverage-empty">{tx('Tidak ada wilayah yang cocok dengan filter.', 'No regions match the current filters.')}</td></tr>
+                      : visibleCoverageRows.map((item) => <tr key={`${item.level}-${item.code}`}><td><div className="coverage-region-name"><strong>{item.name}</strong><small>{item.code}</small></div></td><td>{item.level === 'province' ? tx('Provinsi', 'Province') : tx('Kab/Kota', 'Regency/City')}</td><td><span className={`coverage-status-badge is-${item.status}`}>{coverageStatusLabel(item.status)}</span></td><td className="tabular-nums">{formatNumber(item.total_events)}</td><td className="tabular-nums">{formatNumber(item.clustered_events)}</td><td className="tabular-nums">{formatNumber(item.noise_events)}</td><td className="tabular-nums">{formatNumber(item.cluster_count)}</td></tr>)}
+                  </tbody></table></div>
+                  <div className="profile-table-pagination">
+                    <span>{tx('Halaman', 'Page')} <strong className="tabular-nums">{formatNumber(safeCoveragePage)}</strong> {tx('dari', 'of')} <strong className="tabular-nums">{formatNumber(totalCoveragePages)}</strong></span>
+                    <div className="profile-table-pagination-actions">
+                      <button type="button" className="profile-page-button" disabled={safeCoveragePage <= 1} onClick={() => setCoveragePage((page) => Math.max(1, page - 1))}>{tx('Sebelumnya', 'Previous')}</button>
+                      <button type="button" className="profile-page-button" disabled={safeCoveragePage >= totalCoveragePages} onClick={() => setCoveragePage((page) => Math.min(totalCoveragePages, page + 1))}>{tx('Berikutnya', 'Next')}</button>
+                    </div>
+                  </div>
+                  <p className="muted-text" style={{ marginTop: 12 }}>{tx(`Catatan: gempa di luar daratan administratif (${formatNumber(coverage.data.unmapped.total_events)} titik; ${formatNumber(coverage.data.unmapped.clustered_events)} masuk klaster, ${formatNumber(coverage.data.unmapped.noise_events)} noise) tidak dihitung ke kabupaten/kota. "Hanya noise" berarti ada gempa di wilayah itu, tetapi semuanya berstatus noise (tidak masuk klaster DBSCAN).`, `Note: earthquakes outside administrative land (${formatNumber(coverage.data.unmapped.total_events)} points; ${formatNumber(coverage.data.unmapped.clustered_events)} clustered, ${formatNumber(coverage.data.unmapped.noise_events)} noise) are not counted into a regency/city. "Noise only" means the region has earthquakes, but all of them are DBSCAN noise (not in any cluster).`)}</p>
                 </>}
         </GlassCard>
         <GlassCard title={tx('Ringkasan profil klaster', 'Cluster profile summary')} subtitle={tx('Statistik magnitudo, kedalaman, dan radius merupakan profil setelah klasterisasi. Tanda — berarti nilai tidak tersedia.', 'Magnitude, depth, and radius statistics summarize post-clustering profiles. A dash (—) indicates unavailable data.')}>

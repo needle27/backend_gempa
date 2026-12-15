@@ -255,3 +255,120 @@ def summarize_cluster_regions(member_rows, region_index=None, top_n=5):
             }
         )
     return results
+
+
+def _coverage_counts(rows):
+    return {
+        "total": len(rows),
+        "tanpa_gempa": sum(1 for item in rows if item["status"] == "tanpa_gempa"),
+        "hanya_noise": sum(1 for item in rows if item["status"] == "hanya_noise"),
+        "terklaster": sum(1 for item in rows if item["status"] == "terklaster"),
+    }
+
+
+def summarize_region_coverage(member_rows, region_index=None):
+    """Coverage of every known province/regency, including empty ones.
+
+    All member rows are considered. Noise points are counted separately so a
+    region can be reported as having earthquakes but no cluster membership.
+    """
+    index = region_index or get_region_index()
+    stats = {}
+    unmapped = {
+        "code": None,
+        "name": "Laut / di luar batas administrasi",
+        "level": "unmapped",
+        "total_events": 0,
+        "clustered_events": 0,
+        "noise_events": 0,
+        "cluster_ids": set(),
+    }
+
+    def slot(code, name, level):
+        if code not in stats:
+            stats[code] = {
+                "code": code,
+                "name": name,
+                "level": level,
+                "total_events": 0,
+                "clustered_events": 0,
+                "noise_events": 0,
+                "cluster_ids": set(),
+            }
+        return stats[code]
+
+    for feature in index.provinces:
+        slot(feature.code, feature.name, "province")
+    for feature in index.regencies:
+        slot(feature.code, feature.name, "regency")
+
+    for row in member_rows:
+        cluster_id = _field(row, "cluster_id", 0)
+        if cluster_id is None:
+            continue
+        cluster_id = int(cluster_id)
+        is_noise = cluster_id < 0
+
+        match = index.lookup_regency(
+            _field(row, "latitude", 1),
+            _field(row, "longitude", 2),
+        )
+        targets = [unmapped]
+        if match is not None:
+            province_code = match.get("province_code")
+            regency_code = match.get("regency_code")
+            targets = [
+                stats.get(province_code)
+                or slot(province_code, match.get("province") or "Provinsi tidak diketahui", "province"),
+                stats.get(regency_code)
+                or slot(regency_code, match.get("regency") or "Kabupaten tidak diketahui", "regency"),
+            ]
+
+        for target in targets:
+            target["total_events"] += 1
+            if is_noise:
+                target["noise_events"] += 1
+            else:
+                target["clustered_events"] += 1
+                target["cluster_ids"].add(cluster_id)
+
+    regions = []
+    for item in stats.values():
+        if item["total_events"] == 0:
+            status = "tanpa_gempa"
+        elif item["clustered_events"] == 0:
+            status = "hanya_noise"
+        else:
+            status = "terklaster"
+        regions.append(
+            {
+                "code": item["code"],
+                "name": item["name"],
+                "level": item["level"],
+                "total_events": item["total_events"],
+                "clustered_events": item["clustered_events"],
+                "noise_events": item["noise_events"],
+                "cluster_count": len(item["cluster_ids"]),
+                "status": status,
+            }
+        )
+
+    provinces = [item for item in regions if item["level"] == "province"]
+    regencies = [item for item in regions if item["level"] == "regency"]
+    provinces.sort(key=lambda item: item["name"])
+    regencies.sort(key=lambda item: item["name"])
+
+    return {
+        "regions": provinces + regencies,
+        "unmapped": {
+            "total_events": unmapped["total_events"],
+            "clustered_events": unmapped["clustered_events"],
+            "noise_events": unmapped["noise_events"],
+            "cluster_count": len(unmapped["cluster_ids"]),
+        },
+        "counts": {
+            "province": _coverage_counts(provinces),
+            "regency": _coverage_counts(regencies),
+            "total": _coverage_counts(regions),
+        },
+    }

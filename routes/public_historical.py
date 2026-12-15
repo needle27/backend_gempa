@@ -60,6 +60,14 @@ def get_cluster_regions():
         return service_error_response(exc)
 
 
+@public_historical_bp.get("/api/cakupan-wilayah")
+def get_region_coverage():
+    try:
+        return success(WebGISService().get_region_coverage())
+    except NotFoundError as exc:
+        return service_error_response(exc)
+
+
 @public_historical_bp.get("/api/gempa")
 def get_earthquakes():
     try:

@@ -1,6 +1,6 @@
 import json
 
-from services.region_service import RegionIndex, summarize_cluster_regions
+from services.region_service import RegionIndex, summarize_cluster_regions, summarize_region_coverage
 
 
 def _square(min_x, min_y, max_x, max_y):
@@ -69,3 +69,29 @@ def test_region_lookup_and_cluster_aggregation(tmp_path):
     assert second["unmapped_points"] == 1
     assert second["provinces"] == []
     assert second["regencies"] == []
+
+    coverage = summarize_region_coverage(
+        [
+            (0, 0.2, 0.2),  # clustered in A
+            (-1, 0.4, 1.4), # noise in B
+            (-1, 9.0, 9.0), # unmapped noise
+        ],
+        index,
+    )
+    assert coverage["counts"]["province"] == {
+        "total": 1,
+        "tanpa_gempa": 0,
+        "hanya_noise": 0,
+        "terklaster": 1,
+    }
+    assert coverage["counts"]["regency"]["total"] == 2
+    assert coverage["counts"]["regency"]["tanpa_gempa"] == 0
+    assert coverage["counts"]["regency"]["hanya_noise"] == 1
+    assert coverage["counts"]["regency"]["terklaster"] == 1
+    by_name = {item["name"]: item for item in coverage["regions"]}
+    assert by_name["Kabupaten A"]["status"] == "terklaster"
+    assert by_name["Kabupaten A"]["cluster_count"] == 1
+    assert by_name["Kabupaten B"]["status"] == "hanya_noise"
+    assert by_name["Kabupaten B"]["total_events"] == 1
+    assert by_name["Kabupaten B"]["noise_events"] == 1
+    assert coverage["unmapped"]["noise_events"] == 1
